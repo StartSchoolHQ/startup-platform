@@ -303,6 +303,37 @@ describe("match run writers", () => {
     }
   });
 
+  it("stops starting runs after 20 in one day", async () => {
+    const { error: setErr } = await admin
+      .from("teammate_match_runs")
+      .update({
+        runs_today: 20,
+        runs_day: new Date().toISOString().slice(0, 10),
+      })
+      .eq("user_id", ids.a);
+    if (setErr) throw setErr;
+    const capped = await admin.rpc("teammate_match_begin_v1", {
+      p_user_id: ids.a,
+    });
+    expect((capped.data as { status: string }).status).toBe("fresh");
+
+    // A new day starts the count again.
+    await admin
+      .from("teammate_match_runs")
+      .update({ runs_day: "2026-01-01" })
+      .eq("user_id", ids.a);
+    const next = await admin.rpc("teammate_match_begin_v1", {
+      p_user_id: ids.a,
+    });
+    expect((next.data as { status: string }).status).toBe("started");
+    const { data: run } = await admin
+      .from("teammate_match_runs")
+      .select("runs_today")
+      .eq("user_id", ids.a)
+      .single();
+    expect(run?.runs_today).toBe(1);
+  });
+
   it("students cannot touch the tables or the service functions", async () => {
     const table = await asB.from("teammate_matches").select("user_id");
     expect(table.error?.message).toMatch(/permission denied/i);

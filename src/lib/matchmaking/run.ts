@@ -37,6 +37,24 @@ export interface RankResult {
 }
 
 /**
+ * What goes to PostHog as the generation's input: the rules, and a note in
+ * place of the cards. One call carries every available student's card, so
+ * the texts themselves stay out of analytics.
+ */
+export function telemetryInput(
+  systemPrompt: string,
+  poolSize: number
+): { role: string; content: string }[] {
+  return [
+    { role: "system", content: systemPrompt },
+    {
+      role: "user",
+      content: `[reader card and ${poolSize} candidate cards not logged]`,
+    },
+  ];
+}
+
+/**
  * One model call: the reader's card against the whole pool. Throws on an
  * API error and on an answer that is not the expected shape, so a broken
  * reply is never stored as "nobody fits".
@@ -59,7 +77,7 @@ export async function rankPool(args: {
     ...args.telemetry,
     spanName: "find_teammates_rank",
     feature: "matchmaking" as const,
-    input: messages,
+    input: telemetryInput(messages[0].content, args.pool.length),
     stream: false,
   };
 

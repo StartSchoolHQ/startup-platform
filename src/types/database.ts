@@ -1903,6 +1903,8 @@ export type Database = {
           output_tokens: number | null;
           pool_signature: string | null;
           prompt_version: string | null;
+          runs_day: string | null;
+          runs_today: number;
           started_at: string;
           status: string;
           user_id: string;
@@ -1918,6 +1920,8 @@ export type Database = {
           output_tokens?: number | null;
           pool_signature?: string | null;
           prompt_version?: string | null;
+          runs_day?: string | null;
+          runs_today?: number;
           started_at?: string;
           status: string;
           user_id: string;
@@ -1932,6 +1936,8 @@ export type Database = {
           output_tokens?: number | null;
           pool_signature?: string | null;
           prompt_version?: string | null;
+          runs_day?: string | null;
+          runs_today?: number;
           started_at?: string;
           status?: string;
           user_id?: string;

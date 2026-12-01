@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type OpenAI from "openai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { refreshMatches } from "@/lib/matchmaking/run";
+import { refreshMatches, telemetryInput } from "@/lib/matchmaking/run";
 
 const USER = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
@@ -163,4 +163,17 @@ describe("refreshMatches", () => {
       );
     }
   );
+});
+
+describe("telemetryInput", () => {
+  it("keeps the rules but never the students' card texts", () => {
+    const input = telemetryInput("SYSTEM RULES", 62);
+    expect(input).toEqual([
+      { role: "system", content: "SYSTEM RULES" },
+      {
+        role: "user",
+        content: "[reader card and 62 candidate cards not logged]",
+      },
+    ]);
+  });
 });

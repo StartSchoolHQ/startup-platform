@@ -10,6 +10,7 @@ import {
   Compass,
   Trophy,
   User,
+  UserSearch,
   Users,
   FileText,
   Settings,
@@ -74,6 +75,12 @@ const navMainItems: NavMainItem[] = [
     title: "Team Journey",
     url: "/dashboard/team-journey",
     icon: Users,
+    journey: "teamJourney",
+  },
+  {
+    title: "Find teammates",
+    url: "/dashboard/find-teammates",
+    icon: UserSearch,
     journey: "teamJourney",
   },
   {
