@@ -48,10 +48,12 @@ function fakeDb(begin: unknown) {
 /** An OpenAI stand-in that answers with `reply`, or throws it if an Error. */
 function fakeOpenAI(reply: string | Error) {
   const requests: unknown[] = [];
+  const callOptions: unknown[] = [];
   const openai = {
     responses: {
-      create: async (request: unknown) => {
+      create: async (request: unknown, options?: unknown) => {
         requests.push(request);
+        callOptions.push(options);
         if (reply instanceof Error) throw reply;
         return {
           model: "gpt-5.4-mini",
@@ -65,7 +67,7 @@ function fakeOpenAI(reply: string | Error) {
       },
     },
   } as unknown as OpenAI;
-  return { openai, requests };
+  return { openai, requests, callOptions };
 }
 
 const started = (candidates: unknown[]) => ({
@@ -163,6 +165,15 @@ describe("refreshMatches", () => {
       );
     }
   );
+});
+
+describe("model call budget", () => {
+  it("gives up before the 60 s function limit and never retries", async () => {
+    const { db } = fakeDb(started([{ id: B, ...card }]));
+    const { openai, callOptions } = fakeOpenAI(JSON.stringify({ matches: [] }));
+    await refreshMatches(db, USER, { openai });
+    expect(callOptions[0]).toEqual({ timeout: 40_000, maxRetries: 0 });
+  });
 });
 
 describe("telemetryInput", () => {

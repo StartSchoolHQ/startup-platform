@@ -97,6 +97,10 @@ export function FounderCardSection({ userId }: { userId: string }) {
                 queryClient.invalidateQueries({
                   queryKey: profileCardKeys.card(userId),
                 });
+                // A changed card means new teammate suggestions are due.
+                queryClient.invalidateQueries({
+                  queryKey: ["findTeammates"],
+                });
               }}
             />
           </>

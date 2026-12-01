@@ -7,7 +7,11 @@ import { getFounderCardState, isProfileComplete } from "@/lib/profile-utils";
 import type { FounderCardInput } from "@/lib/validation-schemas";
 import { BasicProfileForm } from "@/components/profile/basic-profile-form";
 import { FounderCardForm } from "@/components/profile/founder-card-form";
-import { SetupLoading, SetupShell } from "@/components/profile/setup-shell";
+import {
+  SETUP_SUBMIT_CLASS,
+  SetupLoading,
+  SetupShell,
+} from "@/components/profile/setup-shell";
 
 type Step = "validating" | "basics" | "card" | "card-update";
 
@@ -27,6 +31,7 @@ export default function ProfileSetupPage() {
   const [namePrefilled, setNamePrefilled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedCard, setSavedCard] = useState<FounderCardInput | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const validateAccess = async () => {
@@ -55,14 +60,20 @@ export default function ProfileSetupPage() {
         return;
       }
       if (basicsDone && cardState === "outdated") {
-        const { data: card } = await supabase
+        const { data: card, error: cardError } = await supabase
           .from("founder_profiles")
           .select(
             "background_lean, background_reason, bio_energizes, bio_skills, bio_gaps, work_place, hours_per_week"
           )
           .eq("user_id", user.id)
           .maybeSingle();
-        setSavedCard((card as FounderCardInput | null) ?? null);
+        if (cardError || !card) {
+          // Never show an empty form here: saving it would replace the
+          // answers we failed to load.
+          setLoadFailed(true);
+          return;
+        }
+        setSavedCard(card as FounderCardInput);
         setStep("card-update");
         return;
       }
@@ -84,6 +95,26 @@ export default function ProfileSetupPage() {
     };
     validateAccess();
   }, [router]);
+
+  if (loadFailed) {
+    return (
+      <SetupShell
+        step={2}
+        title="Update your founder card"
+        description="We changed the questions so we can suggest teammates."
+        error="We couldn't load your founder card — check your connection and reload the page. Your answers are safe."
+        onDismissError={() => window.location.reload()}
+      >
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className={SETUP_SUBMIT_CLASS}
+        >
+          <span className="relative z-10">Reload</span>
+        </button>
+      </SetupShell>
+    );
+  }
 
   if (step === "validating") return <SetupLoading />;
 

@@ -19,6 +19,13 @@ import type { MatchCard, MatchResult, PoolEntry } from "./types";
 
 const REASONING_EFFORT = "low" as const;
 
+/**
+ * The refresh route may run for 60 s. One attempt capped at 40 s leaves time
+ * to record a failure; the shared client's 90 s + retry would be killed
+ * mid-call and leave the run looking busy.
+ */
+const CALL_OPTIONS = { timeout: 40_000, maxRetries: 0 } as const;
+
 export type RefreshOutcome =
   "done" | "in_progress" | "fresh" | "closed" | "card_not_ready";
 
@@ -85,19 +92,22 @@ export async function rankPool(args: {
   const latency = () => (Date.now() - startedAt) / 1000;
   let response: Awaited<ReturnType<typeof args.openai.responses.create>>;
   try {
-    response = await args.openai.responses.create({
-      model: args.model,
-      reasoning: { effort: REASONING_EFFORT },
-      input: messages,
-      text: {
-        format: {
-          type: "json_schema",
-          name: "teammate_matches",
-          strict: true,
-          schema: MATCH_OUTPUT_JSON_SCHEMA,
+    response = await args.openai.responses.create(
+      {
+        model: args.model,
+        reasoning: { effort: REASONING_EFFORT },
+        input: messages,
+        text: {
+          format: {
+            type: "json_schema",
+            name: "teammate_matches",
+            strict: true,
+            schema: MATCH_OUTPUT_JSON_SCHEMA,
+          },
         },
       },
-    });
+      CALL_OPTIONS
+    );
   } catch (e) {
     captureAiGeneration({
       ...generation,

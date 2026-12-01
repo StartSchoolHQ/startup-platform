@@ -9,6 +9,7 @@ import { PersonCardSkeleton } from "@/components/find-teammates/person-card";
 import { useApp } from "@/contexts/app-context";
 import { useFindTeammates } from "@/hooks/use-find-teammates";
 import { usePlatformSettings } from "@/hooks/use-platform-settings";
+import { matchRunState } from "@/lib/find-teammates/run-state";
 
 function Header() {
   return (
@@ -84,8 +85,7 @@ export default function FindTeammatesPage() {
     );
   }
 
-  const computing = refresh.isPending || data.run.status === "running";
-  const failed = refresh.isError || data.run.status === "failed";
+  const { computing, failed } = matchRunState(data.run.status, refresh);
 
   return (
     <div className="space-y-8">
