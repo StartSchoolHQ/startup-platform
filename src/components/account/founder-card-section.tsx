@@ -31,7 +31,7 @@ export function FounderCardSection({ userId }: { userId: string }) {
       const { data, error } = await supabase
         .from("founder_profiles")
         .select(
-          "background_lean, background_reason, bio_energizes, bio_skills, bio_gaps"
+          "background_lean, background_reason, bio_energizes, bio_skills, bio_gaps, work_place, hours_per_week"
         )
         .eq("user_id", userId)
         .maybeSingle();

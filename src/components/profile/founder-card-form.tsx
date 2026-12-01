@@ -10,16 +10,22 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   FounderCardSchema,
-  type BackgroundLean,
   type FounderCardInput,
 } from "@/lib/validation-schemas";
+import { FounderCardChoice } from "./founder-card-choice";
 import {
   BACKGROUND_FIELD,
   BACKGROUND_SECTION,
   BIO_FIELDS,
   BIO_SECTION,
+  CURRENT_CARD_VERSION,
+  HOURS_OPTIONS,
   LEANS,
+  WORK_PLACE_OPTIONS,
+  WORK_SECTION,
+  type FounderCardChoice as Choice,
   type FounderCardField as Field,
+  type FounderCardTextField,
 } from "./founder-card-copy";
 import { SETUP_INPUT_CLASS, SETUP_SUBMIT_CLASS } from "./setup-shell";
 
@@ -59,7 +65,9 @@ const SKIN = {
   },
 } as const;
 
-/** Section heading + one-line intro, copied from the former Phase 0 tasks. */
+type Choices = { [K in Choice]: FounderCardInput[K] | null };
+
+/** Section heading + one-line intro. */
 function SectionIntro({
   title,
   intro,
@@ -102,9 +110,11 @@ export function FounderCardForm({
   submitLabel?: string;
 }) {
   const skin = SKIN[appearance];
-  const [lean, setLean] = useState<BackgroundLean | null>(
-    initial?.background_lean ?? null
-  );
+  const [choices, setChoices] = useState<Choices>({
+    background_lean: initial?.background_lean ?? null,
+    work_place: initial?.work_place ?? null,
+    hours_per_week: initial?.hours_per_week ?? null,
+  });
   const [values, setValues] = useState<Record<Field, string>>({
     background_reason: initial?.background_reason ?? "",
     bio_energizes: initial?.bio_energizes ?? "",
@@ -112,9 +122,14 @@ export function FounderCardForm({
     bio_gaps: initial?.bio_gaps ?? "",
   });
   const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<Field, string>>
+    Partial<Record<keyof FounderCardInput, string>>
   >({});
   const [loading, setLoading] = useState(false);
+
+  const setChoice = <K extends Choice>(key: K, v: FounderCardInput[K]) => {
+    setChoices((prev) => ({ ...prev, [key]: v }));
+    if (fieldErrors[key]) setFieldErrors((prev) => ({ ...prev, [key]: "" }));
+  };
 
   const setValue = (key: Field, v: string) => {
     setValues((prev) => ({ ...prev, [key]: v }));
@@ -124,20 +139,15 @@ export function FounderCardForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     onError(null);
-    const parsed = FounderCardSchema.safeParse({
-      background_lean: lean,
-      ...values,
-    });
+    const parsed = FounderCardSchema.safeParse({ ...choices, ...values });
     if (!parsed.success) {
-      const errs: Partial<Record<Field, string>> = {};
-      let leanError: string | null = null;
+      const errs: Partial<Record<keyof FounderCardInput, string>> = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof FounderCardInput;
-        if (key === "background_lean") leanError = "Pick one of the three.";
-        else errs[key] = issue.message;
+        errs[key] ??= key in choices ? "Pick one." : issue.message;
       }
       setFieldErrors(errs);
-      if (leanError) onError(leanError);
+      onError("Some answers are missing. Check the fields marked in red.");
       return;
     }
 
@@ -151,19 +161,25 @@ export function FounderCardForm({
         onError("Authentication error. Please sign in again.");
         return;
       }
-      const { error } = await supabase
-        .from("founder_profiles")
-        .upsert(
-          { user_id: user.id, ...parsed.data },
-          { onConflict: "user_id" }
-        );
+      const { error } = await supabase.from("founder_profiles").upsert(
+        {
+          user_id: user.id,
+          ...parsed.data,
+          card_version: CURRENT_CARD_VERSION,
+        },
+        { onConflict: "user_id" }
+      );
       if (error) {
         onError(`Couldn't save your founder card: ${error.message}`);
         return;
       }
       posthog.capture(
         initial ? "founder_card_updated" : "founder_card_completed",
-        { lean: parsed.data.background_lean }
+        {
+          lean: parsed.data.background_lean,
+          hours: parsed.data.hours_per_week,
+          work_place: parsed.data.work_place,
+        }
       );
       onDone();
     } catch {
@@ -173,17 +189,19 @@ export function FounderCardForm({
     }
   };
 
-  const renderField = (f: typeof BACKGROUND_FIELD) => (
+  const renderField = (f: FounderCardTextField) => (
     <div key={f.key} className="space-y-2">
       <Label htmlFor={f.key} className={cn("text-sm font-medium", skin.label)}>
         {f.label}
       </Label>
+      <p className={cn("text-xs", skin.hint)}>
+        {f.helper} <span className="italic">Example: “{f.example}”</span>
+      </p>
       <Textarea
         id={f.key}
         rows={f.rows}
         value={values[f.key]}
         onChange={(e) => setValue(f.key, e.target.value)}
-        placeholder={f.placeholder}
         disabled={loading}
         className={cn(skin.input, fieldErrors[f.key] && "border-red-500")}
       />
@@ -201,34 +219,15 @@ export function FounderCardForm({
         skin={skin}
       />
 
-      <div className="space-y-2">
-        <Label className={cn("text-sm font-medium", skin.label)}>
-          {BACKGROUND_SECTION.leanLabel}
-        </Label>
-        <div className="grid grid-cols-3 gap-2">
-          {LEANS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setLean(opt.value)}
-              disabled={loading}
-              aria-pressed={lean === opt.value}
-              className={cn(
-                "rounded-lg border px-3 py-3 text-left transition-colors",
-                lean === opt.value ? skin.leanOn : skin.leanOff
-              )}
-            >
-              <span className="block text-sm font-semibold">{opt.label}</span>
-              <span className={cn("mt-0.5 block text-xs", skin.leanHint)}>
-                {opt.hint}
-              </span>
-            </button>
-          ))}
-        </div>
-        <p className={cn("text-xs", skin.hint)}>
-          {BACKGROUND_SECTION.leanHint}
-        </p>
-      </div>
+      <FounderCardChoice
+        label={BACKGROUND_SECTION.leanLabel}
+        options={LEANS}
+        value={choices.background_lean}
+        onChange={(v) => setChoice("background_lean", v)}
+        disabled={loading}
+        skin={skin}
+        error={fieldErrors.background_lean}
+      />
 
       {renderField(BACKGROUND_FIELD)}
 
@@ -240,6 +239,32 @@ export function FounderCardForm({
 
       {BIO_FIELDS.map(renderField)}
       <p className={cn("text-xs", skin.hint)}>{BIO_SECTION.footer}</p>
+
+      <SectionIntro
+        title={WORK_SECTION.title}
+        intro={WORK_SECTION.intro}
+        skin={skin}
+      />
+
+      <FounderCardChoice
+        label={WORK_SECTION.placeLabel}
+        options={WORK_PLACE_OPTIONS}
+        value={choices.work_place}
+        onChange={(v) => setChoice("work_place", v)}
+        disabled={loading}
+        skin={skin}
+        error={fieldErrors.work_place}
+      />
+      <FounderCardChoice
+        label={WORK_SECTION.hoursLabel}
+        options={HOURS_OPTIONS}
+        value={choices.hours_per_week}
+        onChange={(v) => setChoice("hours_per_week", v)}
+        disabled={loading}
+        skin={skin}
+        helper={WORK_SECTION.hoursHelper}
+        error={fieldErrors.hours_per_week}
+      />
 
       {appearance === "setup" ? (
         <Button type="submit" disabled={loading} className={SETUP_SUBMIT_CLASS}>

@@ -1,80 +1,127 @@
 import type {
   BackgroundLean,
   FounderCardInput,
+  HoursPerWeek,
+  WorkPlace,
 } from "@/lib/validation-schemas";
 
 /**
- * Copy for the founder card (profile setup step 2). Lifted from the two
- * former "Phase 0 — Make your profile" tasks so onboarding asks exactly what
- * those tasks asked: MJ-P0-01 "Name your current background" and MJ-P0-02
- * "Write a short founder bio: strengths, energy, and gaps".
+ * Copy for the founder card (profile setup step 2 and the Account page).
+ * Wording rewritten on 2026-12-01 for Find teammates: every question has a
+ * helper and an example, and two choice questions were added. A card saved
+ * through this form is version 2.
  */
+export const CURRENT_CARD_VERSION = 2;
 
-export type FounderCardField = Exclude<
+/** The free-text questions. */
+export type FounderCardField =
+  "background_reason" | "bio_energizes" | "bio_skills" | "bio_gaps";
+
+/** The single-choice questions. */
+export type FounderCardChoice = Exclude<
   keyof FounderCardInput,
-  "background_lean"
+  FounderCardField
 >;
 
+export interface FounderCardTextField {
+  key: FounderCardField;
+  label: string;
+  helper: string;
+  example: string;
+  rows: number;
+}
+
+export interface ChoiceOption<T extends string> {
+  value: T;
+  label: string;
+  hint?: string;
+}
+
 export const BACKGROUND_SECTION = {
-  title: "Name your current background",
-  intro:
-    "A quick, honest check-in on which background you're coming from. It helps you find teammates and make a complementary team.",
-  leanLabel: "Right now, are you more of a tech person or a business person? *",
-  leanHint:
-    "Pick what is true today, not what you would like to be. It will change, and a team needs both.",
+  title: "Your background",
+  intro: "Pick what's true today, not what you'd like to be. Teams need both.",
+  leanLabel: "Are you more tech or business right now? *",
 } as const;
 
 export const BIO_SECTION = {
-  title: "Write a short founder bio",
+  title: "Your founder bio",
   intro:
-    "What energizes you, what skills you already bring, and what a complementary co-founder would bring. A few honest lines each is enough.",
+    "What gives you energy, the skills you bring and the skills you're looking for. This is what we use to suggest teammates.",
   footer:
-    "This is a working document for team matching, not a pitch. Sounding impressive is not the point.",
+    "Your top skills and the skills you're looking for use the same format on purpose: one student's skills are matched against another's wish list.",
 } as const;
 
-export const LEANS: { value: BackgroundLean; label: string; hint: string }[] = [
+export const WORK_SECTION = {
+  title: "How you work",
+  intro: "Two quick answers so we suggest people who can work the way you do.",
+  placeLabel: "Where do you prefer to work? *",
+  hoursLabel: "How many hours a week can you commit to a startup? *",
+  hoursHelper:
+    "Be realistic. Matching people with similar availability prevents most team breakups.",
+} as const;
+
+export const LEANS: ChoiceOption<BackgroundLean>[] = [
   { value: "tech", label: "Tech", hint: "Building, engineering, product" },
   { value: "business", label: "Business", hint: "Market, sales, operations" },
-  { value: "both", label: "Both", hint: "Genuinely split — say why" },
+  { value: "both", label: "Both", hint: "Building and selling" },
 ];
 
-export const BACKGROUND_FIELD: {
-  key: FounderCardField;
-  label: string;
-  placeholder: string;
-  rows: number;
-} = {
+export const WORK_PLACE_LABELS: Record<WorkPlace, string> = {
+  on_site: "On-site",
+  remote: "Remote",
+  hybrid: "Hybrid",
+};
+
+export const HOURS_LABELS: Record<HoursPerWeek, string> = {
+  under_10: "Under 10",
+  "10_20": "10–20",
+  "20_40": "20–40",
+  "40_plus": "40+",
+};
+
+export const WORK_PLACE_OPTIONS: ChoiceOption<WorkPlace>[] = (
+  Object.keys(WORK_PLACE_LABELS) as WorkPlace[]
+).map((value) => ({ value, label: WORK_PLACE_LABELS[value] }));
+
+export const HOURS_OPTIONS: ChoiceOption<HoursPerWeek>[] = (
+  Object.keys(HOURS_LABELS) as HoursPerWeek[]
+).map((value) => ({ value, label: HOURS_LABELS[value] }));
+
+export const BACKGROUND_FIELD: FounderCardTextField = {
   key: "background_reason",
-  label: "What makes you say that? One or two sentences. *",
-  placeholder:
-    "Why do you consider yourself a tech, business person or both? What are you confident doing?",
+  label: "What experience makes you say that? *",
+  helper:
+    "Name concrete roles, projects or things you've built or sold. One or two sentences.",
+  example:
+    "Ran sales for a 5-person e-commerce startup for 2 years, and organised two student events with 200+ attendees.",
   rows: 3,
 };
 
-export const BIO_FIELDS: {
-  key: FounderCardField;
-  label: string;
-  placeholder: string;
-  rows: number;
-}[] = [
+export const BIO_FIELDS: FounderCardTextField[] = [
   {
     key: "bio_energizes",
-    label: "What energizes you *",
-    placeholder: "The kind of work you'd do on a Sunday without being asked.",
+    label: "What kind of work gives you energy? *",
+    helper:
+      "Describe the tasks or situations where you do your best work, not general values.",
+    example:
+      "Talking to customers and turning messy feedback into a clear plan. Setting goals and keeping a team moving towards them.",
     rows: 3,
   },
   {
     key: "bio_skills",
-    label: "Skills you already bring *",
-    placeholder:
-      'Specific beats generic: "built two Shopify stores" beats "good with people".',
-    rows: 3,
+    label: "Your top skills (3–5) *",
+    helper:
+      'List specific skills, separated by commas. Skip soft traits like "hard-working".',
+    example:
+      "B2B sales, social media marketing, project management, pitching, Excel financial models",
+    rows: 2,
   },
   {
     key: "bio_gaps",
-    label: "What a complementary co-founder would bring *",
-    placeholder:
-      "Name at least one real gap, not just strengths. Who covers what you don't?",
-    rows: 3,
+    label: "Skills you're looking for in a co-founder (3–5) *",
+    helper:
+      "List the skills your team would be missing without them, in the same format as above.",
+    example: "Full-stack development, UI/UX design, fundraising",
+    rows: 2,
   },
 ];

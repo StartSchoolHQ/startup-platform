@@ -450,6 +450,17 @@ export type CloseBatchInput = z.infer<typeof CloseBatchSchema>;
 export const BACKGROUND_LEANS = ["tech", "business", "both"] as const;
 export type BackgroundLean = (typeof BACKGROUND_LEANS)[number];
 
+export const HOURS_PER_WEEK = [
+  "under_10",
+  "10_20",
+  "20_40",
+  "40_plus",
+] as const;
+export type HoursPerWeek = (typeof HOURS_PER_WEEK)[number];
+
+export const WORK_PLACES = ["on_site", "remote", "hybrid"] as const;
+export type WorkPlace = (typeof WORK_PLACES)[number];
+
 const cardText = (max: number) =>
   z
     .string()
@@ -465,6 +476,8 @@ export const FounderCardSchema = z.object({
   bio_energizes: cardText(800),
   bio_skills: cardText(800),
   bio_gaps: cardText(800),
+  work_place: z.enum(WORK_PLACES, { message: "Pick one." }),
+  hours_per_week: z.enum(HOURS_PER_WEEK, { message: "Pick one." }),
 });
 
 export type FounderCardInput = z.infer<typeof FounderCardSchema>;
