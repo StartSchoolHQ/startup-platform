@@ -10,6 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -37,6 +40,9 @@ interface TeamDetailsModalProps {
 export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
+  const [reload, setReload] = useState(0);
+  const [confirmFounder, setConfirmFounder] = useState<string | null>(null);
+  const [changingFounder, setChangingFounder] = useState(false);
 
   useEffect(() => {
     if (!teamId) return;
@@ -51,7 +57,34 @@ export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
       .catch(() => {
         setLoading(false);
       });
-  }, [teamId]);
+  }, [teamId, reload]);
+
+  // Admin-only hand-over for a team whose founder dropped out. Students
+  // have no founder transfer; the RPC asserts admin again on the server.
+  const changeFounder = async (userId: string, name: string) => {
+    if (!teamId) return;
+    setChangingFounder(true);
+    try {
+      const { error } = await createClient().rpc(
+        "admin_change_team_founder_v1",
+        { p_team_id: teamId, p_new_founder_id: userId }
+      );
+      if (error) throw error;
+      toast.success(`${name} is now the founder`);
+      setReload((n) => n + 1);
+    } catch (error) {
+      console.error("Error changing founder:", error);
+      const message = error instanceof Error ? error.message : "";
+      toast.error(
+        message.includes("team_founder_change:")
+          ? message.split("team_founder_change:")[1].trim()
+          : "Founder not changed. Try again."
+      );
+    } finally {
+      setChangingFounder(false);
+      setConfirmFounder(null);
+    }
+  };
 
   if (!teamId) return null;
 
@@ -295,10 +328,11 @@ export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
                         <TableRow>
                           <TableHead>Name</TableHead>
                           <TableHead>Role</TableHead>
-                          <TableHead>XP</TableHead>
-                          <TableHead>Points</TableHead>
+                          <TableHead>Team XP</TableHead>
+                          <TableHead>Team Points</TableHead>
                           <TableHead>Joined</TableHead>
                           <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Founder</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -313,10 +347,10 @@ export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              {member.user?.total_xp?.toLocaleString() || 0}
+                              {member.user?.team_xp?.toLocaleString() || 0}
                             </TableCell>
                             <TableCell>
-                              {member.user?.total_points?.toLocaleString() || 0}
+                              {member.user?.team_points?.toLocaleString() || 0}
                             </TableCell>
                             <TableCell className="text-muted-foreground text-sm">
                               {new Date(member.joined_at).toLocaleDateString()}
@@ -327,6 +361,47 @@ export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
                               ) : (
                                 <Badge variant="default">Active</Badge>
                               )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {!member.left_at &&
+                                member.team_role !== "founder" &&
+                                data.team?.status === "active" &&
+                                (confirmFounder === member.user?.id ? (
+                                  <span className="inline-flex items-center gap-2">
+                                    <Button
+                                      size="sm"
+                                      onClick={() =>
+                                        changeFounder(
+                                          member.user?.id,
+                                          member.user?.name || "This member"
+                                        )
+                                      }
+                                      disabled={changingFounder}
+                                    >
+                                      {changingFounder
+                                        ? "Changing..."
+                                        : "Confirm"}
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => setConfirmFounder(null)}
+                                      disabled={changingFounder}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </span>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      setConfirmFounder(member.user?.id ?? null)
+                                    }
+                                  >
+                                    Make founder
+                                  </Button>
+                                ))}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -380,7 +455,7 @@ export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
                               <TableCell>
                                 <Badge
                                   variant={
-                                    task.status === "completed"
+                                    task.status === "approved"
                                       ? "default"
                                       : "secondary"
                                   }

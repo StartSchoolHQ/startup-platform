@@ -5,9 +5,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // When PENALTY_POINTS > 0, also deducts that many points from ALL active
 // team members of affected teams (once per team per week).
 //
-// Set to 0 on 2026-07-31 (penalties paused for current batch).
-// For the next batch, set back to 100 — must match REFUND_POINTS in
-// src/app/api/admin/resolve-strike/route.ts.
+// Was 0 from 2026-07-31 (penalties paused for Batch 2); back to 100 on
+// 2026-11-26 for Batch 3. Must match REFUND_POINTS in
+// src/app/api/admin/resolve-strike/route.ts. Nothing runs while Team Journey
+// is off: check_missed_weekly_reports_team_context returns no rows.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const PENALTY_POINTS = 0;
+const PENALTY_POINTS: number = 100;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -71,15 +72,18 @@ Deno.serve(async (req: Request) => {
         `Processing: ${member.user_name} (${member.team_name}) - Week ${member.week_number}`
       );
 
-      // Duplicate check for strike (use .limit(1) instead of .maybeSingle() to avoid error on multiple matches)
+      // Duplicate check by the missed week itself. (The old check looked for a
+      // strike CREATED inside the missed week; strikes are created the Monday
+      // after, so it never matched.) The unique index
+      // uq_team_strikes_missed_report_week backs this up.
       const { data: existingStrikes } = await supabase
         .from("team_strikes")
         .select("id")
         .eq("team_id", member.team_id)
         .eq("user_id", member.user_id)
         .eq("strike_type", "missed_weekly_report")
-        .gte("created_at", member.week_start)
-        .lte("created_at", member.week_end)
+        .eq("week_number", member.week_number)
+        .eq("week_year", member.week_year)
         .limit(1);
 
       if (existingStrikes && existingStrikes.length > 0) {

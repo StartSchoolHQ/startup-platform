@@ -138,7 +138,7 @@ export function CreateTeamDialog({
         team_name: name,
         description_length: description.length,
         cost: TEAM_CREATION_COST,
-        user_points_before: user.total_points,
+        user_points_before: user.team_points,
         has_logo: !!logoFile,
       });
 

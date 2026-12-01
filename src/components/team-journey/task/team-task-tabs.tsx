@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import {
   ClipboardCheck,
   FileText,
@@ -53,8 +54,14 @@ export function TeamTaskTabs({
     ? task.submission_history.length
     : 0;
 
+  // Review notifications link here with ?tab=peer-review (the tab's name
+  // before the 2026-10-12 rebuild); open the Peer review tab for them.
+  const tabParam = useSearchParams().get("tab");
+  const initialTab =
+    tabParam === "peer-review" || tabParam === "review" ? "review" : "task";
+
   return (
-    <Tabs defaultValue="task" className="w-full">
+    <Tabs defaultValue={initialTab} className="w-full">
       <TabsList className="h-9 flex-wrap">
         <TabsTrigger value="task" className="gap-2 px-4">
           <FileText className="h-3.5 w-3.5" />

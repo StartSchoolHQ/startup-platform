@@ -1,7 +1,7 @@
 "use client";
 
 import posthog from "posthog-js";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/date-utils";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
+  leaveTeam,
   removeTeamMember,
   updateTeamMemberRole,
   disbandTeam,
@@ -35,6 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { LogoUploadField } from "@/components/ui/logo-upload-field";
+import { PendingTeamInvitations } from "@/components/team-journey/pending-team-invitations";
 import {
   Users,
   UserPlus,
@@ -43,6 +45,7 @@ import {
   User,
   UserMinus,
   AlertTriangle,
+  LogOut,
   Search,
   Mail,
   Edit,
@@ -115,10 +118,38 @@ export function TeamManagementModal({
   const [isUpdating, setIsUpdating] = useState(false);
   const [editError, setEditError] = useState("");
 
-  const canManageMembers =
-    userRole === "founder" ||
-    userRole === "co_founder" ||
-    userRole === "leader";
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+
+  // Inviting, removing, roles and disbanding are the founder's alone.
+  const isFounder = userRole === "founder";
+
+  const confirmLeaveTeam = async () => {
+    setIsLeaving(true);
+    try {
+      await leaveTeam();
+      posthog.capture("team_left", {
+        team_id: team.id,
+        team_name: team.name,
+      });
+      queryClient.invalidateQueries({ queryKey: ["teamJourney"] });
+      // The sidebar's "your team" link.
+      queryClient.invalidateQueries({ queryKey: ["userTeamNav"] });
+      toast.success(`You left ${team.name}`);
+      onClose();
+      router.push("/dashboard/team-journey");
+    } catch (error) {
+      console.error("Error leaving team:", error);
+      toast.error(
+        error instanceof Error && error.message.startsWith("A founder")
+          ? error.message
+          : "You are still on the team. Try again."
+      );
+    } finally {
+      setIsLeaving(false);
+      setShowLeaveConfirm(false);
+    }
+  };
 
   const getRoleIcon = (role: string) => {
     switch (role) {
@@ -146,7 +177,14 @@ export function TeamManagementModal({
     }
   };
 
+  const [removeTarget, setRemoveTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+
   const handleKickMember = async (memberId: string) => {
+    setIsRemoving(true);
     try {
       await removeTeamMember(team.id, memberId);
       posthog.capture("team_member_removed", {
@@ -159,7 +197,14 @@ export function TeamManagementModal({
       onClose();
     } catch (error) {
       console.error("Error removing member:", error);
-      toast.error("Failed to remove member from team");
+      toast.error(
+        error instanceof Error && error.message.startsWith("Only the team")
+          ? error.message
+          : "Member not removed. Try again."
+      );
+    } finally {
+      setIsRemoving(false);
+      setRemoveTarget(null);
     }
   };
 
@@ -204,6 +249,8 @@ export function TeamManagementModal({
 
       // Invalidate React Query cache to update UI without page refresh
       queryClient.invalidateQueries({ queryKey: ["teamJourney"] });
+      // The sidebar's "your team" link.
+      queryClient.invalidateQueries({ queryKey: ["userTeamNav"] });
 
       toast.success("Team disbanded successfully");
       onClose();
@@ -217,20 +264,36 @@ export function TeamManagementModal({
     }
   };
 
-  // Load all available users for invitation (once)
-  const loadAllAvailableUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      // Fetch all users without search term to get the complete list
-      const users = await getAvailableUsersForInvitation(team.id, "");
-      setAllAvailableUsers(users);
-    } catch (error) {
-      console.error("Error loading available users:", error);
-      toast.error("Failed to load users");
-    } finally {
-      setLoading(false);
-    }
-  }, [team.id]);
+  // Load people who can be invited. The RPC returns 20 rows at most, so the
+  // search has to run on the server: filtering a first page of 20 locally
+  // hid everyone past it (found 2026-11-26). Only the latest request wins.
+  const searchRequest = useRef(0);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadAllAvailableUsers = useCallback(
+    async (term: string = "") => {
+      const request = ++searchRequest.current;
+      setLoading(true);
+      try {
+        const users = await getAvailableUsersForInvitation(
+          team.id,
+          term.trim()
+        );
+        if (request === searchRequest.current) setAllAvailableUsers(users);
+      } catch (error) {
+        console.error("Error loading available users:", error);
+        toast.error("People not loaded. Close this dialog and try again.");
+      } finally {
+        if (request === searchRequest.current) setLoading(false);
+      }
+    },
+    [team.id]
+  );
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => loadAllAvailableUsers(value), 250);
+  };
 
   // Filter users locally based on search term
   const filteredUsers = allAvailableUsers.filter((user) => {
@@ -248,7 +311,7 @@ export function TeamManagementModal({
     setInvitingUsers((prev) => new Set(prev).add(userId));
 
     try {
-      await sendTeamInvitationById(team.id, userId, "member");
+      await sendTeamInvitationById(team.id, userId);
       posthog.capture("invitation_sent", {
         team_id: team.id,
         team_name: team.name,
@@ -262,6 +325,9 @@ export function TeamManagementModal({
       // Refresh invitation count and lists for all users
       invalidateInvitationCount(queryClient);
       invalidateInvitationLists(queryClient);
+      queryClient.invalidateQueries({
+        queryKey: ["invitations", "teamPending", team.id],
+      });
     } catch (error) {
       console.error("Error sending invitation:", error);
       toast.error(
@@ -417,7 +483,7 @@ export function TeamManagementModal({
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     if (tab === "invite-users" && allAvailableUsers.length === 0) {
-      loadAllAvailableUsers();
+      loadAllAvailableUsers(searchTerm);
     }
   };
 
@@ -446,10 +512,12 @@ export function TeamManagementModal({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Manage Team: {team.name}
+              {isFounder ? "Manage Team" : "Team"}: {team.name}
             </DialogTitle>
             <DialogDescription>
-              Manage your team members, invite new users, and edit team details.
+              {isFounder
+                ? "Manage your team members, invite new users, and edit team details."
+                : "Who is on the team and what each role does."}
             </DialogDescription>
           </DialogHeader>
 
@@ -486,9 +554,10 @@ export function TeamManagementModal({
             onValueChange={handleTabChange}
             className="flex w-full flex-1 flex-col overflow-hidden"
           >
+            {/* Inviting, removing and team details are the founder's alone. */}
             <TabsList
               className={`grid w-full ${
-                userRole === "founder" ? "grid-cols-3" : "grid-cols-2"
+                userRole === "founder" ? "grid-cols-3" : "grid-cols-1"
               }`}
             >
               <TabsTrigger
@@ -498,13 +567,15 @@ export function TeamManagementModal({
                 <Users className="h-4 w-4" />
                 Current Team ({team.members.length})
               </TabsTrigger>
-              <TabsTrigger
-                value="invite-users"
-                className="flex items-center gap-2"
-              >
-                <UserPlus className="h-4 w-4" />
-                Invite Users
-              </TabsTrigger>
+              {userRole === "founder" && (
+                <TabsTrigger
+                  value="invite-users"
+                  className="flex items-center gap-2"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Invite Users
+                </TabsTrigger>
+              )}
               {userRole === "founder" && (
                 <TabsTrigger
                   value="team-details"
@@ -525,12 +596,13 @@ export function TeamManagementModal({
                 <div>
                   <h3 className="text-lg font-semibold">Team Members</h3>
                   <p className="text-muted-foreground text-sm">
-                    Leaders can assign and reassign tasks and manage members.
-                    Members work on the tasks.
+                    The founder invites and removes members and sets roles.
+                    Leaders can assign and reassign tasks. Members work on the
+                    tasks.
                   </p>
                 </div>
-                {canManageMembers && userRole === "founder" && (
-                  <div className="flex gap-2">
+                <div className="flex gap-2">
+                  {isFounder ? (
                     <Button
                       variant="outline"
                       size="sm"
@@ -540,8 +612,18 @@ export function TeamManagementModal({
                       <AlertTriangle className="mr-2 h-4 w-4" />
                       Disband Team
                     </Button>
-                  </div>
-                )}
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive hover:text-destructive/90 hover:bg-destructive/10"
+                      onClick={() => setShowLeaveConfirm(true)}
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Leave team
+                    </Button>
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-3">
@@ -588,7 +670,7 @@ export function TeamManagementModal({
                         </div>
                       </div>
 
-                      {canManageMembers && member.team_role !== "founder" && (
+                      {isFounder && member.team_role !== "founder" && (
                         <div className="flex items-center gap-1">
                           {member.team_role === "leader" ? (
                             <Button
@@ -620,7 +702,12 @@ export function TeamManagementModal({
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleKickMember(member.user_id)}
+                            onClick={() =>
+                              setRemoveTarget({
+                                id: member.user_id,
+                                name: member.users?.name || "this member",
+                              })
+                            }
                             className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 px-2 text-xs"
                           >
                             <UserMinus className="mr-1 h-3 w-3" />
@@ -634,7 +721,7 @@ export function TeamManagementModal({
               </div>
             </TabsContent>
 
-            {/* Invite Users Tab */}
+            {/* Invite Users Tab - Founder Only */}
             <TabsContent
               value="invite-users"
               className="mt-6 flex-1 space-y-4 overflow-y-auto px-1 pb-1"
@@ -643,13 +730,15 @@ export function TeamManagementModal({
                 <h3 className="text-lg font-semibold">Invite New Members</h3>
               </div>
 
+              <PendingTeamInvitations teamId={team.id} />
+
               {/* Search Bar */}
               <div className="relative">
                 <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform" />
                 <Input
                   placeholder="Search users by name or email..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
                 />
               </div>
@@ -667,8 +756,8 @@ export function TeamManagementModal({
                       <h4 className="mb-2 font-semibold">No users found</h4>
                       <p className="text-muted-foreground text-sm">
                         {searchTerm
-                          ? "Try adjusting your search terms"
-                          : "All users are either already team members or have pending invitations"}
+                          ? "Nobody free matches that name or email. People already in a team are not listed."
+                          : "Everyone is already in a team or has a pending invitation from you."}
                       </p>
                     </div>
                   </Card>
@@ -913,6 +1002,70 @@ export function TeamManagementModal({
                   </Button>
                   <Button variant="destructive" onClick={confirmDisbandTeam}>
                     Disband Team
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Inline Remove Member Confirmation */}
+          {removeTarget && (
+            <div className="bg-background/95 absolute inset-0 z-10 flex items-center justify-center rounded-lg p-6">
+              <div className="max-w-sm space-y-4 text-center">
+                <UserMinus className="text-destructive mx-auto h-10 w-10" />
+                <h3 className="text-lg font-semibold">
+                  Remove {removeTarget.name}?
+                </h3>
+                <p className="text-muted-foreground text-sm">
+                  They lose access to this team&apos;s tasks straight away and
+                  keep the Team XP and Team Points they already earned. Getting
+                  them back needs a new invitation.
+                </p>
+                <div className="flex justify-center gap-3 pt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setRemoveTarget(null)}
+                    disabled={isRemoving}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleKickMember(removeTarget.id)}
+                    disabled={isRemoving}
+                  >
+                    {isRemoving ? "Removing..." : "Remove"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Inline Leave Team Confirmation */}
+          {showLeaveConfirm && (
+            <div className="bg-background/95 absolute inset-0 z-10 flex items-center justify-center rounded-lg p-6">
+              <div className="max-w-sm space-y-4 text-center">
+                <LogOut className="text-destructive mx-auto h-10 w-10" />
+                <h3 className="text-lg font-semibold">Leave {team.name}?</h3>
+                <p className="text-muted-foreground text-sm">
+                  You keep the Team XP and Team Points you already earned. You
+                  lose access to this team&apos;s tasks, and coming back needs a
+                  new invitation from the founder.
+                </p>
+                <div className="flex justify-center gap-3 pt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowLeaveConfirm(false)}
+                    disabled={isLeaving}
+                  >
+                    Stay
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={confirmLeaveTeam}
+                    disabled={isLeaving}
+                  >
+                    {isLeaving ? "Leaving..." : "Leave team"}
                   </Button>
                 </div>
               </div>

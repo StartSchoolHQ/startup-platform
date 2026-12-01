@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SectionLabel } from "@/components/dashboard/my-journey/section-label";
+import { memberShare } from "@/lib/team-journey/reward-share";
 import { MEETINGS_TO_UNLOCK } from "@/hooks/use-team-detail";
 import { economyLabels } from "@/lib/economy-labels";
 import type { TeamDetailTask } from "@/lib/team-journey/detail-transforms";
@@ -65,9 +66,12 @@ export function TeamNextUpCard({
   meetingsCount,
   isTeamMember,
   currentUserId,
+  teamSize = 1,
   onAddMeeting,
   onSeeTasks,
 }: {
+  /** Active members; above one, the member's share of the reward shows. */
+  teamSize?: number;
   nextUp: TeamDetailTask | null;
   inProgress: TeamDetailTask[];
   unlocked: boolean;
@@ -154,6 +158,12 @@ export function TeamNextUpCard({
                   value={nextUp.base_credits_reward}
                   unit={labels.points}
                 />
+                {teamSize > 1 && (
+                  <span className="text-muted-foreground text-xs">
+                    {memberShare(nextUp.base_xp_reward, teamSize)} /{" "}
+                    {memberShare(nextUp.base_credits_reward, teamSize)} each
+                  </span>
+                )}
               </div>
               <Button asChild size="sm" className="group">
                 <Link href={taskHref(nextUp)}>

@@ -113,6 +113,7 @@ export default function TeamTaskDetailPage(props: {
             onCancel={() => m.cancel.mutate()}
             onRetry={() => m.retry.mutate()}
             onReassign={() => setReassignOpen(true)}
+            teamSize={t.teamSize}
           />
         </div>
       </div>

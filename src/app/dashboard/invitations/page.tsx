@@ -13,6 +13,7 @@ import {
   invalidateInvitationLists,
 } from "@/hooks/use-invitation-count";
 import {
+  cancelTeamInvitation,
   getPendingInvitations,
   getSentInvitations,
   respondToInvitation,
@@ -97,6 +98,8 @@ export default function InvitationsPage() {
           : "Invitation declined"
       );
       queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      // Accepting puts a "your team" link in the sidebar.
+      queryClient.invalidateQueries({ queryKey: ["userTeamNav"] });
       invalidateInvitationCount(queryClient, user?.id);
       invalidateInvitationLists(queryClient);
     },
@@ -105,6 +108,28 @@ export default function InvitationsPage() {
         error instanceof Error
           ? error.message
           : "Failed to respond to invitation"
+      );
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (vars: { invitationId: string; teamId?: string }) =>
+      cancelTeamInvitation(vars.invitationId),
+    retry: 0,
+    onSuccess: (_, vars) => {
+      posthog.capture("invitation_cancelled", {
+        invitation_id: vars.invitationId,
+        team_id: vars.teamId,
+      });
+      toast.success("Invitation cancelled");
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      invalidateInvitationLists(queryClient);
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Invitation not cancelled. Try again."
       );
     },
   });
@@ -207,6 +232,13 @@ export default function InvitationsPage() {
                     role={invitation.role}
                     status={invitation.status}
                     createdAt={invitation.created_at}
+                    busy={cancelMutation.isPending}
+                    onCancel={() =>
+                      cancelMutation.mutate({
+                        invitationId: invitation.id,
+                        teamId: invitation.team_id,
+                      })
+                    }
                   />
                 ))}
               </ul>

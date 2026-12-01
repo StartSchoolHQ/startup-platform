@@ -60,7 +60,7 @@ export async function GET(
         team_role,
         joined_at,
         left_at,
-        user:user_id(id, name, email, total_xp, total_points)
+        user:user_id(id, name, email, team_xp, team_points)
       `
       )
       .eq("team_id", teamId)
@@ -86,7 +86,8 @@ export async function GET(
     // Task stats
     const taskStats = {
       total: tasks?.length || 0,
-      completed: tasks?.filter((t) => t.status === "completed").length || 0,
+      // A finished team task is "approved"; "completed" is never used.
+      completed: tasks?.filter((t) => t.status === "approved").length || 0,
       in_progress: tasks?.filter((t) => t.status === "in_progress").length || 0,
       pending_review:
         tasks?.filter((t) => t.status === "pending_review").length || 0,

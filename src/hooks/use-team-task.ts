@@ -106,6 +106,23 @@ export function useTeamTask(taskId: string, userId: string | undefined) {
     staleTime: 2 * 60 * 1000,
   });
 
+  // Active members of the task's team: the reward is split between them,
+  // so the page shows each member's share next to the total.
+  const { data: teamSize = 1 } = useQuery({
+    queryKey: ["team", "size", task?.team_id],
+    queryFn: async (): Promise<number> => {
+      const supabase = createClient();
+      const { count } = await supabase
+        .from("team_members")
+        .select("id", { count: "exact", head: true })
+        .eq("team_id", task!.team_id!)
+        .is("left_at", null);
+      return count && count > 0 ? count : 1;
+    },
+    enabled: !!task?.team_id,
+    staleTime: 2 * 60 * 1000,
+  });
+
   return {
     task,
     loading,
@@ -114,5 +131,6 @@ export function useTeamTask(taskId: string, userId: string | undefined) {
     permissions,
     refetchPermissions,
     teamMembers,
+    teamSize,
   };
 }

@@ -82,9 +82,12 @@ beforeAll(async () => {
   myJourneyOn =
     (settings?.value as { my_journey?: boolean } | null)?.my_journey !== false;
 
+  // The solo week rule the RPC itself reads since 2026-11-02 (Mon-Thu file
+  // for the previous week). get_riga_week_boundaries_v2 gave a different
+  // week Monday to Thursday, which made these tests fail on those days.
   const { data: wk, error: wkErr } = await admin.rpc(
-    "get_riga_week_boundaries_v2",
-    { input_date: new Date().toISOString(), p_cutoff: "12:00:00" }
+    "get_solo_report_week_v1",
+    { input_date: new Date().toISOString() }
   );
   if (wkErr) throw wkErr;
   week = (Array.isArray(wk) ? wk[0] : wk) as typeof week;
@@ -129,9 +132,8 @@ describe("get_weekly_report_email_recipients_v1", () => {
 
   it("drops the student once this week's report is submitted", async () => {
     if (!myJourneyOn) return;
-    const { data: wk } = await admin.rpc("get_riga_week_boundaries_v2", {
+    const { data: wk } = await admin.rpc("get_solo_report_week_v1", {
       input_date: new Date().toISOString(),
-      p_cutoff: "12:00:00",
     });
     const w = (Array.isArray(wk) ? wk[0] : wk) as {
       week_start: string;

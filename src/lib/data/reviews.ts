@@ -73,14 +73,18 @@ export async function getAvailableTasksForReview(userId: string) {
         peer_review_criteria,
         is_confidential
       ),
-      teams(
+      teams!inner(
         id,
-        name
+        name,
+        status
       )
     `
     )
     .eq("status", "pending_review")
     .eq("context", "team")
+    // Rows left behind by archived teams are not reviewable (the accept RPC
+    // refuses them too).
+    .eq("teams.status", "active")
     .is("reviewer_user_id", null);
 
   // Filter out confidential tasks for non-admin users

@@ -64,57 +64,20 @@ export function subscribeToUserTransactions(
 /**
  * Leave a team
  */
-export async function leaveTeam(teamId: string, userId: string) {
+export async function leaveTeam() {
   const supabase = createClient();
 
-  // Check if user is founder (founders cannot leave, only dissolve)
-  const { data: member, error: memberError } = await supabase
-    .from("team_members")
-    .select("team_role")
-    .eq("team_id", teamId)
-    .eq("user_id", userId)
-    .is("left_at", null)
-    .single();
+  // leave_team_v1 closes the caller's own membership and refreshes the
+  // member count. A founder cannot leave (they disband the team instead).
+  // Students have no direct write access to team_members.
+  const { error } = await supabase.rpc("leave_team_v1");
 
-  if (memberError) throw memberError;
-
-  if (member.team_role === "founder") {
-    throw new Error(
-      "Founders cannot leave teams. Consider transferring ownership or dissolving the team."
-    );
-  }
-
-  // Mark as left
-  const { error: leaveError } = await supabase
-    .from("team_members")
-    .update({ left_at: new Date().toISOString() })
-    .eq("team_id", teamId)
-    .eq("user_id", userId);
-
-  if (leaveError) throw leaveError;
-
-  // Clean up invitation records
-  const { error: inviteCleanupError } = await supabase
-    .from("team_invitations")
-    .delete()
-    .eq("team_id", teamId)
-    .eq("invited_user_id", userId);
-
-  if (inviteCleanupError) {
-    // Don't throw - main operation succeeded
-  }
-
-  // Update team member count
-  const { error: countError } = await (
-    supabase as unknown as {
-      rpc: (
-        name: string,
-        params: Record<string, unknown>
-      ) => Promise<{ error: unknown }>;
+  if (error) {
+    if (error.message?.includes("founder cannot leave")) {
+      throw new Error("A founder cannot leave the team. Disband it instead.");
     }
-  ).rpc("decrement_team_member_count", { team_id: teamId });
-
-  if (countError) throw countError;
+    throw error;
+  }
 
   return true;
 }
@@ -135,11 +98,9 @@ export async function removeTeamMember(
   });
 
   if (error) {
-    // Map DB error messages to user-friendly messages
-    if (error.message?.includes("founder")) {
-      throw new Error(
-        "Cannot remove team founder. Consider transferring ownership or disbanding the team."
-      );
+    // Only the founder removes members (enforced in the RPC).
+    if (error.message?.includes("team_remove_denied")) {
+      throw new Error("Only the team founder can remove members.");
     }
     throw error;
   }

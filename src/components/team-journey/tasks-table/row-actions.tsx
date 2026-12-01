@@ -139,7 +139,11 @@ export function TaskRowActions({
     !!task.nextAvailableAt &&
     new Date(task.nextAvailableAt) <= new Date();
 
-  if (isNeverStartedRecurring) {
+  // Guests, and members while the tasks are still locked, only read: no
+  // Start on any branch below.
+  const canAct = isTeamMember && !!onStartTask;
+
+  if (isNeverStartedRecurring && canAct) {
     return (
       <>
         <PreviewButton onClick={() => onPreview(task)} />
@@ -152,10 +156,12 @@ export function TaskRowActions({
     return (
       <>
         <PreviewButton onClick={() => onPreview(task)} />
-        <StartButton
-          label="Start again"
-          onClick={() => onStartTask?.(task.id)}
-        />
+        {canAct && (
+          <StartButton
+            label="Start again"
+            onClick={() => onStartTask?.(task.id)}
+          />
+        )}
         <OpenButton task={task} onOpen={onOpen} />
       </>
     );
@@ -198,5 +204,8 @@ export function TaskRowActions({
     return <OpenButton task={task} onOpen={onOpen} />;
   }
 
-  return null;
+  // Nothing to start or open (a guest on another team's page, or tasks
+  // still locked behind the client meetings): the brief is still readable,
+  // as on My Journey.
+  return <PreviewButton onClick={() => onPreview(task)} />;
 }

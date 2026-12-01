@@ -62,7 +62,7 @@ export function WeeklyReportModal({
       onOpenChange={(next) => (next ? onOpenChange(true) : void f.close())}
       eyebrow="Team Journey"
       title="Weekly report"
-      description="Eight questions about the week, for you and your team. Due Monday 10:00 Riga time."
+      description="Eight questions about the week, for you and your team. Due Monday 12:00 Riga time."
       chip={
         f.restoredFromDb ? (
           <DraftRestoredChip savedAt={f.savedAt} className="shrink-0" />

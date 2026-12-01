@@ -134,6 +134,27 @@ export async function getTeamXPEarned(teamId: string) {
 /**
  * OPTIMIZED: Get all team stats in one query (replaces 3 separate queries)
  */
+/**
+ * Team XP each team has earned (its own transactions), keyed by team id.
+ * Same number as the team page and the team leaderboard; the members'
+ * personal Team XP also holds review fees and XP from earlier teams.
+ */
+export async function getTeamsXpEarned(
+  teamIds: string[]
+): Promise<Record<string, number>> {
+  if (teamIds.length === 0) return {};
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc("get_teams_xp_earned_v1", {
+    p_team_ids: teamIds,
+  });
+  if (error) throw error;
+
+  const totals: Record<string, number> = {};
+  for (const row of data ?? []) totals[row.team_id] = row.xp_earned;
+  return totals;
+}
+
 export async function getTeamStatsCombined(teamId: string): Promise<{
   pointsInvested: number;
   pointsEarned: number;

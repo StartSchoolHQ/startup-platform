@@ -92,7 +92,7 @@ export function formatWeekPeriod(weekBoundaries: WeekBoundaries): string {
 }
 
 /**
- * Banner window: Friday 00:00 through the Monday 10:00 team cutoff.
+ * Banner window: Friday 00:00 through the Monday 12:00 team cutoff.
  * `week_start` is always a Monday, so Friday = week_start + 4 days. After
  * the cutoff the boundaries RPC flips to the new week, whose Friday is
  * ahead, so the banner closes by itself. The solo banner prefers the

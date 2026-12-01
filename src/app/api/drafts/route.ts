@@ -27,7 +27,7 @@ async function saveDraft(
     return error ? error.message : null;
   }
 
-  // Team reports keep the shared 10:00 cutoff (v1, not the solo v2).
+  // Team reports keep the shared 12:00 cutoff (v1, not the solo v2).
   const { data: weeks, error: weekError } = await supabase.rpc(
     "get_riga_week_boundaries"
   );

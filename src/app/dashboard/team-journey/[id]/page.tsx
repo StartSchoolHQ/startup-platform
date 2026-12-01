@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { redirect } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CreditCard, Zap } from "lucide-react";
@@ -73,6 +73,23 @@ export default function TeamDetailPage(props: {
     tasks: d.tasks,
   });
 
+  // Notifications link to a section (#strikes, #reports). The sections only
+  // exist once the team has loaded, so the browser's own jump comes too
+  // early; scroll again when the page is there.
+  // The task list and the meetings above them load after the team and push
+  // the target down, hence the wait for the tasks and the second jump.
+  const sectionsReady = !d.loadingTeam && !!d.team && !d.loadingAchievements;
+  useEffect(() => {
+    if (!sectionsReady) return;
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    const jump = () =>
+      document.getElementById(hash)?.scrollIntoView({ block: "start" });
+    jump();
+    const again = setTimeout(jump, 800);
+    return () => clearTimeout(again);
+  }, [sectionsReady]);
+
   // Journey guard: students lose the team pages while the Team Journey phase
   // is off. Admins always keep access. Only a successful settings read may
   // redirect — a failed fetch falls back to JOURNEY_DEFAULTS and must never
@@ -138,7 +155,7 @@ export default function TeamDetailPage(props: {
         <StatsCardComponent
           title={labels.xp}
           value={d.stats.xpEarned.toLocaleString()}
-          subtitle="From tasks, meetings and reports"
+          subtitle="From tasks, meetings and achievements"
           icon={Zap}
           iconColor="text-primary"
         />
@@ -184,6 +201,7 @@ export default function TeamDetailPage(props: {
             meetingsCount={d.meetingsCount}
             isTeamMember={d.isTeamMember}
             currentUserId={user?.id}
+            teamSize={d.members.length}
             onAddMeeting={() => setModal("addMeeting")}
             onSeeTasks={() => scrollTo("tasks")}
           />

@@ -17,7 +17,7 @@ export function HowTeamJourneyWorksCard() {
     {
       icon: Zap,
       title: "Tasks and activities",
-      text: `Team tasks pay ${team.xp} and ${team.points} to the whole team. Meetings and weekly reports pay too. ${team.points} are what a team spends; ${team.xp} only grows.`,
+      text: `Team tasks pay ${team.xp} and ${team.points} to the whole team. Every client meeting pays too. ${team.points} are what a team spends; ${team.xp} only grows.`,
     },
     {
       icon: Handshake,
@@ -27,7 +27,7 @@ export function HowTeamJourneyWorksCard() {
     {
       icon: CalendarClock,
       title: "Report every Monday",
-      text: "Each member sends the team weekly report by Monday 10:00 Riga time. A missed report is a strike.",
+      text: "Each member sends the team weekly report by Monday 12:00 Riga time. A missed report is a strike and costs every member 100 Team Points.",
     },
   ];
 

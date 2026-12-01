@@ -32,13 +32,13 @@
 
 ### Sending Invitations
 
-**Who can send:** Team `founder`, `co_founder`, or `leader` roles.
+**Who can send:** the team `founder` only (since 2026-11-26; RPC `send_team_invitation_v1`, students cannot insert into `team_invitations` directly).
 
 **From Team Management Modal:**
 
-1. Open team management → "Add Members" tab
-2. Search available users (RPC: `get_available_users_for_invitation`)
-3. Click invite → `sendTeamInvitationById(teamId, userId, "member")`
+1. Open team management → "Invite Users" tab
+2. Search available users (RPC: `get_available_users_for_invitation`; active students not in a team, 20 rows per query, so the search term is sent to the server)
+3. Click invite → `sendTeamInvitationById(teamId, userId)`
 4. PostHog event: `"invitation_sent"`
 5. Toast: "Invitation sent to {name} successfully!"
 
@@ -141,8 +141,12 @@ Until the Google SSO cutover, admins onboarded students by email: `POST /api/adm
 **Per invitation:**
 - Invitee avatar + name
 - Text: "Invited {User} to {TeamName}"
-- Badges: Role, status (pending/accepted/declined), date
-- Read-only (no action buttons)
+- Badges: Role, status (pending/accepted/declined/cancelled), date
+- A pending invitation has **Cancel** (`cancelTeamInvitation` → RPC `cancel_team_invitation_v1`, founder only). The invitee's notification is removed and nobody is notified.
+
+The founder also sees the team's pending invitations, with Cancel, at the top of the Invite tab of the team dialog (`PendingTeamInvitations`, `getPendingTeamInvitations`; RLS policy "Founders can view their team invitations").
+
+Accepting and declining go through `respond_team_invitation_v1` (atomic: checks the invitation, adds the membership, refreshes `member_count`).
 
 **Empty state:** "No sent invitations" with Send icon
 

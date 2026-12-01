@@ -31,7 +31,7 @@ interface TeamDraftOpenRead {
   } | null;
 }
 
-/** This week's boundaries (shared 10:00 cutoff) + the team draft row. */
+/** This week's boundaries (shared 12:00 cutoff) + the team draft row. */
 async function readTeamDraftOnOpen(
   teamId: string,
   userId: string

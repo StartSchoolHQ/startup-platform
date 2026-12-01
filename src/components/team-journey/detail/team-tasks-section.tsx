@@ -19,6 +19,8 @@ import {
   type TeamDetailTask,
 } from "@/lib/team-journey/detail-transforms";
 
+const PAGE_SIZE = 20;
+
 function TableSkeleton() {
   return (
     <div className="space-y-1">
@@ -93,6 +95,21 @@ export function TeamTasksSection({
       ),
     [tasks, achievementId, status, assignee]
   );
+
+  // The list runs to well over a hundred tasks; show a page at a time so
+  // the meetings, strikes and reports below stay within reach. Any filter
+  // change starts again from the first page.
+  const filterKey = `${achievementId}|${status}|${assignee}`;
+  const [pagedFor, setPagedFor] = useState(filterKey);
+  const [pageLimit, setLimit] = useState(PAGE_SIZE);
+  if (pagedFor !== filterKey) {
+    setPagedFor(filterKey);
+    setLimit(PAGE_SIZE);
+  }
+  const total = unlocked ? filtered.length : tasks.length;
+  // A handful left over is not worth a button: show them with the page.
+  const limit = total - pageLimit <= 5 ? total : pageLimit;
+  const shownOf = total;
 
   const completed = achievements.filter((a) => a.status === "completed").length;
   const missing = Math.max(MEETINGS_TO_UNLOCK - meetingsCount, 0);
@@ -177,7 +194,20 @@ export function TeamTasksSection({
 
         {loading ? (
           <TableSkeleton />
-        ) : !unlocked ? null : filtered.length === 0 ? (
+        ) : !unlocked ? (
+          // Locked behind the client meetings: the list is still there to
+          // read (preview only), as locked phases are on My Journey.
+          tasks.length > 0 && (
+            <TasksTable
+              economy="team"
+              isTeamMember={false}
+              currentUserId={currentUserId}
+              tasks={tasks.slice(0, limit).map(toTaskTableItem)}
+              teamMembers={[]}
+              teamSize={members.length}
+            />
+          )
+        ) : filtered.length === 0 ? (
           <div className="text-muted-foreground py-8 text-center">
             {achievementId || status !== "all" || assignee !== "all"
               ? "No tasks match these filters"
@@ -188,7 +218,8 @@ export function TeamTasksSection({
             economy="team"
             isTeamMember={isTeamMember}
             currentUserId={currentUserId}
-            tasks={filtered.map(toTaskTableItem)}
+            tasks={filtered.slice(0, limit).map(toTaskTableItem)}
+            teamSize={members.length}
             teamMembers={members.map((m) => ({
               id: m.user_id,
               name: m.users?.name || "Unknown",
@@ -197,6 +228,24 @@ export function TeamTasksSection({
             onAssignTask={onAssign}
             onStartTask={onStart}
           />
+        )}
+
+        {!loading && shownOf > limit && (
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="text-muted-foreground text-sm">
+              Showing {limit} of {shownOf} tasks
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLimit((n) => n + PAGE_SIZE)}
+            >
+              Show {Math.min(PAGE_SIZE, shownOf - limit)} more
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setLimit(shownOf)}>
+              Show all
+            </Button>
+          </div>
         )}
       </div>
     </section>

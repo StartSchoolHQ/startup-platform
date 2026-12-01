@@ -174,8 +174,11 @@ When a notification is clicked, the user is routed based on type:
 | `invitation*` | `/dashboard/invitations` |
 | `peer_review_approved/rejected` | `/dashboard/team-journey/task/{taskProgressId}?tab=peer-review` |
 | `peer_review_resubmission` | `/dashboard/peer-review?tab=my-tests` |
-| `weekly_report_reminder_*` (team) | `/dashboard/team-journey/{teamId}?tab=weekly-reports` |
-| `weekly_report_reminder_*` (personal) | `/dashboard/my-journey?tab=weekly-reports` |
+| `weekly_report_reminder_*` (team) | `/dashboard/team-journey/{teamId}` (the weekly report card is at the top) |
+| `weekly_report_reminder_*` (personal) | `/dashboard/my-journey` |
+| `weekly_report_penalty` / `weekly_report_refund` | `/dashboard/team-journey/{teamId}#strikes` (the team page scrolls to a `#section` once it has loaded) |
+
+The team task page opens its Peer review tab for `?tab=peer-review` (and `?tab=review`).
 | `task_assigned` | `/dashboard/team-journey/{teamId}` |
 | `achievement` | `/dashboard/my-journey` |
 | `weekly_report_refund` | `/dashboard/team-journey/{teamId}` |

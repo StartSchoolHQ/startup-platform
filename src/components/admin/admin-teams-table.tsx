@@ -184,7 +184,7 @@ export function AdminTeamsTable() {
                 onSort={handleSort}
               />
               <SortableHeader
-                label="Points"
+                label="Team Points"
                 sortKey="total_points"
                 currentSort={sortKey}
                 currentDir={sortDir}

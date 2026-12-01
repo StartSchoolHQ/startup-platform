@@ -100,7 +100,7 @@ export function TeamWeeklyReportCard({
                       : "Team report"}
               </p>
               <p className="text-muted-foreground text-xs">
-                {sent} of {members.length} sent · due Monday 10:00 Riga time
+                {sent} of {members.length} sent · due Monday 12:00 Riga time
               </p>
             </div>
             <div className="ml-1 flex -space-x-2">

@@ -226,6 +226,29 @@ Tasks pending review from teams the user is NOT in.
 - `reviewer_user_id IS NULL` (not yet assigned)
 - `context = "team"`
 - `team_id NOT IN (user's team IDs)` (exclude own teams)
+- the team is `active` (tasks of archived teams are not listed)
+
+Enforced in the database since 2026-11-26, not only in this list:
+`accept_external_task_for_review` refuses non-team rows and archived teams,
+`submit_external_peer_review` returns `OWN_TEAM_TASK` when the reviewer is
+on the task's team, and a reviewer can no longer be set by a direct update
+of `task_progress`. The reviewer fee is 10% of the task: paid on every
+approval and on the first two rejections of a task (per cycle on recurring
+tasks). A third and later rejection is recorded and sends the task back but
+pays nothing (migration `peer_review_fixes_v1`); the page toast shows what
+the server actually paid.
+
+Notifications: the approved / rejected notice goes to the person doing the
+task (`assigned_to_user_id`, falling back to the assigner). The
+resubmission notice to the reviewer names whoever resubmitted.
+
+Timeout: a reviewer who accepted a task and did nothing for **4 days** is
+taken off it automatically (`release_stale_peer_reviews_v1`, cron job
+`peer-review-release-stale`, hourly). The task returns to the open list with
+a `reviewer_released` history entry; confidential tasks and archived teams
+are skipped. An admin can still remove a reviewer by hand (Admin → Peer
+reviews). The sidebar shows how many tasks are waiting next to "Peer
+Review".
 - `is_confidential = FALSE` (unless admin)
 
 **Columns:** Task title, team, difficulty, XP reward (10%), points reward (10%), submit date, action

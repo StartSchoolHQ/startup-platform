@@ -194,26 +194,67 @@ Team Action (task completed, meeting submitted, report missed)
 
 | Role | Permissions |
 |------|-------------|
-| `founder` | Full team management, all actions |
-| `co_founder` | Leadership, can manage members |
-| `leader` | Leadership, can manage members |
-| `member` | Regular participation |
+| `founder` | Invites, cancels invitations, removes members, sets roles, edits team details, disbands. Cannot leave (disbands instead). |
+| `leader` | Assigns and reassigns tasks. No member management. |
+| `member` | Works on tasks, logs meetings, sends the weekly report. |
+
+`co_founder` still exists in the enum but nothing in the UI sets it.
+
+Rules since the 2026-11-26 lockdown (all enforced in the database, the UI
+only mirrors them):
+
+- Students have **no direct write access** to `team_members`,
+  `team_invitations` or `team_strikes`. Every change goes through a
+  SECURITY DEFINER RPC: `send_team_invitation_v1`,
+  `cancel_team_invitation_v1`, `respond_team_invitation_v1`,
+  `remove_team_member_v2`, `update_team_member_role_v2`, `leave_team_v1`,
+  `disband_all_team_members`, `explain_strike_v1`.
+- On `teams` a founder can change only `name`, `description`, `website`,
+  `logo_url` (trigger `trg_teams_guard_columns`).
+- On `task_progress` nobody can set a reviewer, approve, reopen or remove an
+  approved row from the client (trigger `trg_task_progress_guard_direct`;
+  it covers My Journey rows too).
+- A reviewer cannot review a task of their own team (`OWN_TEAM_TASK`).
+- No team size limit. Founder transfer does not exist.
 
 ### Team Creation
 
-- Via `createTeam()` RPC (atomic function)
-- Creator automatically becomes `founder`
-- `auto_assign_to_new_teams` tasks are assigned to new teams
+- Via `createTeam()` → RPC `create_team_atomic`
+- Costs 100 Team Points; the creator becomes `founder`
+- The team gets the founder's `batch_id` (else the single open batch)
+- Refused while Team Journey is switched off, unless the caller is an admin
+- No tasks are assigned at creation; rows appear when a task is started
 
-### Team Management Modal
+### Team dialog
 
 **File:** `src/components/team-journey/team-management-modal.tsx`
 
-Features:
-- Add/remove team members
-- Update member roles
-- Edit team details (name, description, website, logo)
-- Disband team (sets `status = "archived"`)
+Every member can open it from the team header ("Manage team" for the
+founder, "Team" for everyone else).
+
+- Founder: Invite Users tab (search runs on the server, the RPC returns 20
+  rows per query), Make leader / Make member, Remove, Team Details, Disband
+  (sets `status = "archived"`)
+- Everyone else: the roster and **Leave team** (`leave_team_v1`; earned
+  Team XP and Team Points stay with the student)
+
+### Admin: change founder
+
+Admin → Teams → open a team → Members → **Make founder** (with a confirm
+step). RPC `admin_change_team_founder_v1(team, user)`, admin only: the old
+founder becomes a member, the chosen active member becomes founder,
+`teams.founder_id` follows. For a team whose founder dropped out; students
+have no transfer.
+
+### Task list and preview
+
+The table shows 20 tasks at a time ("Show 20 more" / "Show all"), starting
+over when a filter changes. Team tasks show no difficulty (every one was
+"Easy").
+
+Unstarted rows always carry the eye icon (task preview), also for guests
+looking at another team and for a team whose tasks are still locked behind
+the 8 client meetings. A locked team sees the whole list as preview-only.
 
 ---
 
@@ -496,6 +537,18 @@ Team misses weekly report deadline
         → Rejects (status: "rejected") → Penalty stands
 ```
 
+The weekly report deadline is **Monday 12:00 Riga time** for both journeys
+since 2026-11-26 (`get_riga_week_boundaries`, shared by team reports,
+strikes, reminders and leaderboard week labels; was 10:00). The strike job
+runs Monday 10:05 UTC, always after the cutoff.
+
+Since 2026-11-26: the penalty is **100 Team Points for every active member
+of the team** (edge function `weekly-strikes-automation`, `PENALTY_POINTS`),
+refunded by `/api/admin/resolve-strike`. Only a **submitted** report counts;
+an autosaved draft does not. One strike per member per week
+(`uq_team_strikes_missed_report_week`). Any member of the struck team can
+explain it (`explain_strike_v1`); only admins resolve or reject.
+
 ### Strike Statuses
 
 | Status | Meaning | Action Available |
@@ -703,11 +756,25 @@ useMutation({
 | Action | Points | XP |
 |--------|--------|----|
 | Task completion (approved) | `base_points_reward` | `base_xp_reward` |
-| Client meeting submitted | +25 | +50 |
-| Achievement unlocked | `achievement.points_reward` | `achievement.xp_reward` |
-| Weekly report penalty | -100 (per member) | Variable |
-| Weekly report refund | +100 (per member) | Variable |
-| Team formation cost | Negative | 0 |
+| Client meeting completed | +25 | +50 (every meeting, no cap; a completed meeting cannot be reopened) |
+| Achievement unlocked | `achievement.points_reward` | `achievement.xp_reward` (equal split, rounded down) |
+| Peer review done | 10% of the task | 10% of the task (to the reviewer: every approval, first two rejections per task) |
+| Weekly report submitted | 0 | 0 |
+| Weekly report penalty | -100 (per member) | 0 |
+| Weekly report refund | +100 (per member) | 0 |
+| Team formation cost | -100 | 0 |
+
+A task reward is `reward / active members x size bonus` (1.0 / 1.3 / 1.5 /
+1.7 for 1 / 2 / 3 / 4+ members), the same for every member. The UI shows
+that share next to every total ("300 · 195 each") through
+`src/lib/team-journey/reward-share.ts`, which mirrors the database formula;
+change both together.
+
+Team XP on a team (list card, team page, leaderboard) is what the team
+earned: the positive `xp_change` of its own transactions
+(`get_teams_xp_earned_v1` for the list, `get_team_stats_combined` for the
+page). A member's personal Team XP can differ, since it also holds review
+fees and XP from earlier teams.
 
 ---
 

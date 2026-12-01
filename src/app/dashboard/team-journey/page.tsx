@@ -18,6 +18,7 @@ import {
   getAllTeamsForJourney,
   getUserTeamsForJourney,
   getArchivedTeamsForJourney,
+  getTeamsXpEarned,
   transformTeamToProduct,
 } from "@/lib/database";
 import type { DatabaseTeam } from "@/lib/database";
@@ -26,10 +27,21 @@ import type { Product } from "@/types/team-journey";
 const TABS = ["all", "mine", "archive"] as const;
 type Tab = (typeof TABS)[number];
 
-const toProducts = (teams: unknown, userId: string) =>
-  (teams as DatabaseTeam[])
+/**
+ * Cards for the grid. The Team XP on a card is what the team earned (one
+ * RPC for the whole list), the same number its page and the leaderboard
+ * show; a team with no transactions yet is 0.
+ */
+async function toProducts(teams: unknown, userId: string) {
+  const products = (teams as DatabaseTeam[])
     .filter((team) => team && Array.isArray(team.team_members))
     .map((team) => transformTeamToProduct(team, userId));
+  const earned = await getTeamsXpEarned(products.map((p) => p.id));
+  return products.map((p) => ({
+    ...p,
+    points: { ...p.points, amount: earned[p.id] ?? 0 },
+  }));
+}
 
 /** Own teams first, then A→Z; search matches name or description. */
 function visible(teams: Product[], query: string) {
@@ -248,9 +260,11 @@ export default function TeamJourneyPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         alreadyInTeam={myTeams.length > 0}
-        onTeamCreated={() =>
-          queryClient.invalidateQueries({ queryKey: ["teamJourney"] })
-        }
+        onTeamCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ["teamJourney"] });
+          // The sidebar's "your team" link.
+          queryClient.invalidateQueries({ queryKey: ["userTeamNav"] });
+        }}
       />
     </div>
   );

@@ -2,7 +2,6 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DifficultyBadge } from "@/components/ui/difficulty-badge";
 import { StatusBadge, TaskStatus } from "@/components/ui/status-badge";
 import {
   Tooltip,
@@ -113,10 +112,6 @@ export function TaskRow({
           />
           {task.teams.name}
         </span>
-      </td>
-
-      <td className="px-4 py-3 whitespace-nowrap">
-        <DifficultyBadge level={task.tasks.difficulty_level} />
       </td>
 
       {showStatus ? (

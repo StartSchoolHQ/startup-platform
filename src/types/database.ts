@@ -978,6 +978,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      solo_report_week_restamp_backup_20261102: {
+        Row: {
+          backed_up_at: string | null;
+          id: string | null;
+          note: string | null;
+          updated_at: string | null;
+          user_id: string | null;
+          week_end_date: string | null;
+          week_number: number | null;
+          week_start_date: string | null;
+          week_year: number | null;
+        };
+        Insert: {
+          backed_up_at?: string | null;
+          id?: string | null;
+          note?: string | null;
+          updated_at?: string | null;
+          user_id?: string | null;
+          week_end_date?: string | null;
+          week_number?: number | null;
+          week_start_date?: string | null;
+          week_year?: number | null;
+        };
+        Update: {
+          backed_up_at?: string | null;
+          id?: string | null;
+          note?: string | null;
+          updated_at?: string | null;
+          user_id?: string | null;
+          week_end_date?: string | null;
+          week_number?: number | null;
+          week_start_date?: string | null;
+          week_year?: number | null;
+        };
+        Relationships: [];
+      };
       submitted_at_backfill_20261029: {
         Row: {
           id: string;
@@ -1771,6 +1807,27 @@ export type Database = {
           },
         ];
       };
+      team_task_criteria_backup_20261126: {
+        Row: {
+          id: string | null;
+          peer_review_criteria: Json | null;
+          template_code: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          id?: string | null;
+          peer_review_criteria?: Json | null;
+          template_code?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          id?: string | null;
+          peer_review_criteria?: Json | null;
+          template_code?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [];
+      };
       teams: {
         Row: {
           archived_at: string | null;
@@ -2232,6 +2289,10 @@ export type Database = {
         Args: { p_progress_id: string };
         Returns: Json;
       };
+      accept_external_task_for_review_backup_v1: {
+        Args: { p_progress_id: string };
+        Returns: Json;
+      };
       add_peer_review_history_entry: {
         Args: {
           p_decision?: string;
@@ -2241,6 +2302,10 @@ export type Database = {
           p_reviewer_id?: string;
         };
         Returns: boolean;
+      };
+      admin_change_team_founder_v1: {
+        Args: { p_new_founder_id: string; p_team_id: string };
+        Returns: Json;
       };
       ai_review_apply_decision_v1: {
         Args: { p_outcome: string; p_payload?: Json; p_review_id: string };
@@ -2332,6 +2397,17 @@ export type Database = {
           success: boolean;
         }[];
       };
+      assign_user_to_task_simple_backup_v1: {
+        Args: {
+          p_assigned_by_user_id?: string;
+          p_progress_id: string;
+          p_user_id: string;
+        };
+        Returns: {
+          message: string;
+          success: boolean;
+        }[];
+      };
       assign_user_to_template_task: {
         Args: {
           p_assigned_by_user_id?: string;
@@ -2356,6 +2432,10 @@ export type Database = {
         Args: { p_achievement_id: string; p_team_id: string };
         Returns: Json;
       };
+      award_team_achievement_backup_v2: {
+        Args: { p_achievement_id: string; p_team_id: string };
+        Returns: Json;
+      };
       calculate_user_week_metrics: {
         Args: { p_user_id: string; p_week_number: number; p_week_year: number };
         Returns: Json;
@@ -2365,6 +2445,10 @@ export type Database = {
         Returns: undefined;
       };
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: Json };
+      cancel_team_invitation_v1: {
+        Args: { p_invitation_id: string };
+        Returns: Json;
+      };
       check_and_award_achievement: {
         Args: { p_achievement_id: string; p_user_id: string };
         Returns: Json;
@@ -2411,6 +2495,19 @@ export type Database = {
         }[];
       };
       check_missed_weekly_reports_team_context_backup_v2: {
+        Args: never;
+        Returns: {
+          team_id: string;
+          team_name: string;
+          user_id: string;
+          user_name: string;
+          week_end: string;
+          week_number: number;
+          week_start: string;
+          week_year: number;
+        }[];
+      };
+      check_missed_weekly_reports_team_context_backup_v3: {
         Args: never;
         Returns: {
           team_id: string;
@@ -2505,6 +2602,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      create_team_atomic_backup_v1: {
+        Args: {
+          p_description: string;
+          p_founder_id: string;
+          p_team_name: string;
+        };
+        Returns: Json;
+      };
       decrement_team_strikes_count: {
         Args: { team_id_param: string };
         Returns: undefined;
@@ -2545,6 +2650,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      explain_strike_v1: {
+        Args: { p_explanation: string; p_strike_id: string };
+        Returns: Json;
+      };
       generate_weekly_leaderboard_snapshots: {
         Args: { p_week_number?: number; p_week_year?: number };
         Returns: Json;
@@ -2554,6 +2663,10 @@ export type Database = {
         Returns: Json;
       };
       generate_weekly_team_leaderboard_snapshots: {
+        Args: { p_week_number?: number; p_week_year?: number };
+        Returns: Json;
+      };
+      generate_weekly_team_leaderboard_snapshots_backup_v1: {
         Args: { p_week_number?: number; p_week_year?: number };
         Returns: Json;
       };
@@ -3054,6 +3167,16 @@ export type Database = {
           name: string;
         }[];
       };
+      get_available_users_for_invitation_backup_v1: {
+        Args: { p_search_term?: string; p_team_id: string };
+        Returns: {
+          avatar_url: string;
+          email: string;
+          graduation_level: number;
+          id: string;
+          name: string;
+        }[];
+      };
       get_batch_close_preview_v1: {
         Args: { p_batch_id: string };
         Returns: Json;
@@ -3144,6 +3267,10 @@ export type Database = {
         }[];
       };
       get_individual_weekly_report_status_v1: { Args: never; Returns: Json };
+      get_individual_weekly_report_status_v1_backup_v1: {
+        Args: never;
+        Returns: Json;
+      };
       get_invitation_status: {
         Args: never;
         Returns: {
@@ -3231,6 +3358,27 @@ export type Database = {
         }[];
       };
       get_live_team_leaderboard_data: {
+        Args: { p_limit?: number };
+        Returns: {
+          is_new_entry: boolean;
+          meetings_change: number;
+          meetings_count: number;
+          member_count: number;
+          points_change: number;
+          rank_change: number;
+          rank_position: number;
+          tasks_change: number;
+          tasks_completed: number;
+          team_id: string;
+          team_logo_url: string;
+          team_name: string;
+          total_points: number;
+          total_xp: number;
+          xp_change: number;
+          xp_per_member: number;
+        }[];
+      };
+      get_live_team_leaderboard_data_backup_v1: {
         Args: { p_limit?: number };
         Returns: {
           is_new_entry: boolean;
@@ -3374,6 +3522,15 @@ export type Database = {
         }[];
       };
       get_riga_week_boundaries: {
+        Args: { input_date?: string };
+        Returns: {
+          week_end: string;
+          week_number: number;
+          week_start: string;
+          week_year: number;
+        }[];
+      };
+      get_riga_week_boundaries_backup_v1: {
         Args: { input_date?: string };
         Returns: {
           week_end: string;
@@ -3836,6 +3993,29 @@ export type Database = {
           total_points: number;
         }[];
       };
+      get_teams_with_stats_v2_backup_v1: {
+        Args: never;
+        Returns: {
+          archived_at: string;
+          batch_id: string;
+          batch_name: string;
+          created_at: string;
+          id: string;
+          meetings_count: number;
+          member_count: number;
+          name: string;
+          status: Database["public"]["Enums"]["status_state"];
+          tasks_completed: number;
+          total_points: number;
+        }[];
+      };
+      get_teams_xp_earned_v1: {
+        Args: { p_team_ids: string[] };
+        Returns: {
+          team_id: string;
+          xp_earned: number;
+        }[];
+      };
       get_top_teams_with_xp: {
         Args: { team_limit?: number };
         Returns: {
@@ -4052,6 +4232,48 @@ export type Database = {
           week_year: number;
         }[];
       };
+      get_weekly_report_email_recipients_v1_backup_v1: {
+        Args: { p_kind: string; p_test_emails?: string[] };
+        Returns: {
+          context: string;
+          due_label: string;
+          email: string;
+          kind: string;
+          name: string;
+          team_name: string;
+          user_id: string;
+          week_number: number;
+          week_year: number;
+        }[];
+      };
+      get_weekly_report_email_recipients_v1_backup_v2: {
+        Args: { p_kind: string; p_test_emails?: string[] };
+        Returns: {
+          context: string;
+          due_label: string;
+          email: string;
+          kind: string;
+          name: string;
+          team_name: string;
+          user_id: string;
+          week_number: number;
+          week_year: number;
+        }[];
+      };
+      get_weekly_report_email_recipients_v1_backup_v3: {
+        Args: { p_kind: string; p_test_emails?: string[] };
+        Returns: {
+          context: string;
+          due_label: string;
+          email: string;
+          kind: string;
+          name: string;
+          team_name: string;
+          user_id: string;
+          week_number: number;
+          week_year: number;
+        }[];
+      };
       has_user_submitted_this_week: {
         Args: { p_team_id: string; p_user_id: string };
         Returns: boolean;
@@ -4072,6 +4294,7 @@ export type Database = {
       is_admin_v1: { Args: never; Returns: boolean };
       is_task_recurring: { Args: { task_id: string }; Returns: boolean };
       journey_enabled_v1: { Args: { p_journey: string }; Returns: boolean };
+      leave_team_v1: { Args: never; Returns: Json };
       mark_all_notifications_seen: {
         Args: { user_id_param: string };
         Returns: number;
@@ -4172,7 +4395,15 @@ export type Database = {
           success: boolean;
         }[];
       };
+      release_stale_peer_reviews_v1: {
+        Args: { p_max_age?: string };
+        Returns: number;
+      };
       remove_team_member_v2: {
+        Args: { p_team_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      remove_team_member_v2_backup_v1: {
         Args: { p_team_id: string; p_user_id: string };
         Returns: undefined;
       };
@@ -4192,8 +4423,16 @@ export type Database = {
           task_title: string;
         }[];
       };
+      respond_team_invitation_v1: {
+        Args: { p_accept: boolean; p_invitation_id: string };
+        Returns: Json;
+      };
       resubmit_task_for_review: { Args: { p_task_id: string }; Returns: Json };
       resubmit_task_for_review_backup_v1: {
+        Args: { p_task_id: string };
+        Returns: Json;
+      };
+      resubmit_task_for_review_backup_v2: {
         Args: { p_task_id: string };
         Returns: Json;
       };
@@ -4876,15 +5115,33 @@ export type Database = {
         Args: { p_kind: string };
         Returns: number;
       };
+      send_individual_weekly_report_reminders_v1_backup_v1: {
+        Args: { p_kind: string };
+        Returns: number;
+      };
+      send_team_invitation_v1: {
+        Args: { p_invited_user_id: string; p_team_id: string };
+        Returns: Json;
+      };
       send_weekly_report_reminders: { Args: never; Returns: number };
       send_weekly_report_reminders_backup_v1: { Args: never; Returns: number };
       send_weekly_report_reminders_backup_v2: { Args: never; Returns: number };
+      send_weekly_report_reminders_backup_v3: { Args: never; Returns: number };
+      send_weekly_report_reminders_backup_v4: { Args: never; Returns: number };
       send_weekly_report_reminders_sunday: { Args: never; Returns: number };
       send_weekly_report_reminders_sunday_backup_v1: {
         Args: never;
         Returns: number;
       };
       send_weekly_report_reminders_sunday_backup_v2: {
+        Args: never;
+        Returns: number;
+      };
+      send_weekly_report_reminders_sunday_backup_v3: {
+        Args: never;
+        Returns: number;
+      };
+      send_weekly_report_reminders_sunday_backup_v4: {
         Args: never;
         Returns: number;
       };
@@ -4945,6 +5202,24 @@ export type Database = {
         };
         Returns: Json;
       };
+      submit_external_peer_review_backup_v5: {
+        Args: {
+          p_decision: string;
+          p_feedback?: string;
+          p_is_continuation?: boolean;
+          p_progress_id: string;
+        };
+        Returns: Json;
+      };
+      submit_external_peer_review_backup_v6: {
+        Args: {
+          p_decision: string;
+          p_feedback?: string;
+          p_is_continuation?: boolean;
+          p_progress_id: string;
+        };
+        Returns: Json;
+      };
       submit_individual_task_v1: {
         Args: { p_progress_id: string; p_submission_data: Json };
         Returns: Json;
@@ -4954,6 +5229,10 @@ export type Database = {
         Returns: Json;
       };
       submit_individual_weekly_report_v1: {
+        Args: { p_as_draft?: boolean; p_submission_data: Json };
+        Returns: Json;
+      };
+      submit_individual_weekly_report_v1_backup_v1: {
         Args: { p_as_draft?: boolean; p_submission_data: Json };
         Returns: Json;
       };

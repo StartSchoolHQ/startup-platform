@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { CreditCard, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { DifficultyBadge } from "@/components/ui/difficulty-badge";
 import { TaskTableItem } from "@/types/team-journey";
 import { economyLabels, type Economy } from "@/lib/economy-labels";
+import { memberShare } from "@/lib/team-journey/reward-share";
 import { TaskPreviewModal } from "./task-preview-modal";
 import { TaskTitleCell } from "./tasks-table/title-cell";
 import {
@@ -18,11 +18,7 @@ import { TaskCooldownStatus } from "./tasks-table/cooldown-status";
 import { TaskRowActions } from "./tasks-table/row-actions";
 import { MobileTaskCard } from "./tasks-table/mobile-task-card";
 import { PhaseLockedBadge } from "./tasks-table/phase-locked-badge";
-import {
-  DIFFICULTY_LEVEL,
-  isCoolingDown,
-  toBadgeStatus,
-} from "./tasks-table/status";
+import { isCoolingDown, toBadgeStatus } from "./tasks-table/status";
 
 interface TasksTableProps {
   tasks: TaskTableItem[];
@@ -33,6 +29,11 @@ interface TasksTableProps {
   currentUserId?: string;
   onAssignTask?: (taskId: string, userId: string) => void;
   onStartTask?: (taskId: string) => void;
+  /**
+   * Active members of the team. A team task reward is split, so with two or
+   * more members each row also shows what one member receives.
+   */
+  teamSize?: number;
 }
 
 const TH =
@@ -50,6 +51,7 @@ export function TasksTable({
   currentUserId,
   onAssignTask,
   onStartTask,
+  teamSize = 1,
 }: TasksTableProps) {
   const router = useRouter();
   const [previewTask, setPreviewTask] = useState<TaskTableItem | null>(null);
@@ -60,6 +62,7 @@ export function TasksTable({
     ? "/dashboard/my-journey/task"
     : "/dashboard/team-journey/task";
   const badgeVariant = isSolo ? "my_journey" : "journey";
+  const showShare = !isSolo && teamSize > 1;
 
   return (
     <div>
@@ -70,6 +73,7 @@ export function TasksTable({
         economy={economy}
         onStartTask={onStartTask}
         canStart={isTeamMember && !!currentUserId && !!onStartTask}
+        teamSize={teamSize}
       />
 
       <div className="bg-card @container overflow-hidden rounded-xl border">
@@ -86,6 +90,7 @@ export function TasksTable({
               badgeVariant={badgeVariant}
               isTeamMember={isTeamMember}
               teamMembers={teamMembers}
+              teamSize={teamSize}
               currentUserId={currentUserId}
               onAssignTask={onAssignTask}
               onStartTask={onStartTask}
@@ -106,7 +111,6 @@ export function TasksTable({
               <tr className="border-b">
                 <th className={cn(TH, "w-full")}>Task</th>
                 {!isSolo && <th className={TH}>Responsible</th>}
-                {!isSolo && <th className={TH}>Difficulty</th>}
                 <th className={TH}>{labels.xp}</th>
                 {labels.hasPoints && <th className={TH}>{labels.points}</th>}
                 <th className={TH}>Status</th>
@@ -138,19 +142,17 @@ export function TasksTable({
                         />
                       </td>
                     )}
-                    {!isSolo && (
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <DifficultyBadge
-                          level={DIFFICULTY_LEVEL[task.difficulty] ?? 1}
-                        />
-                      </td>
-                    )}
                     <td className="px-4 py-3 whitespace-nowrap">
                       <span className="flex items-center gap-1.5 text-sm">
                         <Zap className="text-primary h-3.5 w-3.5" />
                         <span className="font-medium tabular-nums">
                           {task.xp ?? 0}
                         </span>
+                        {showShare && (
+                          <span className="text-muted-foreground text-xs">
+                            · {memberShare(task.xp, teamSize)} each
+                          </span>
+                        )}
                       </span>
                     </td>
                     {labels.hasPoints && (
@@ -160,6 +162,11 @@ export function TasksTable({
                           <span className="font-medium tabular-nums">
                             {task.points ?? 0}
                           </span>
+                          {showShare && (
+                            <span className="text-muted-foreground text-xs">
+                              · {memberShare(task.points, teamSize)} each
+                            </span>
+                          )}
                         </span>
                       </td>
                     )}

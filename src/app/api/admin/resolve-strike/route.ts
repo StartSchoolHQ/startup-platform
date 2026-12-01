@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Set to 0 on 2026-07-31 (penalties paused for current batch).
-// For the next batch, set back to 100 — must match PENALTY_POINTS in the
+// Team Points refunded per member once every strike of a team's week is
+// resolved. Was 0 from 2026-07-31 (penalties paused for Batch 2); back to
+// 100 on 2026-11-26 for Batch 3. Must match PENALTY_POINTS in the
 // weekly-strikes-automation edge function.
-const REFUND_POINTS = 0;
+const REFUND_POINTS = 100;
 
 export async function POST(request: NextRequest) {
   try {

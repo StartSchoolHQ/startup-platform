@@ -179,7 +179,8 @@ export function NotificationCenter() {
         if (context === "team") {
           const teamId = data?.team_id;
           if (teamId) {
-            router.push(`/dashboard/team-journey/${teamId}?tab=weekly-reports`);
+            // The weekly report card sits at the top of the team page.
+            router.push(`/dashboard/team-journey/${teamId}`);
           } else {
             router.push("/dashboard/team-journey");
           }
@@ -189,6 +190,18 @@ export function NotificationCenter() {
           router.push("/dashboard/my-journey");
         }
         break;
+
+      case "weekly_report_penalty":
+      case "weekly_report_refund": {
+        // Strike and refund notices -> the team's Strikes section.
+        const strikeTeamId = data?.team_id;
+        router.push(
+          strikeTeamId
+            ? `/dashboard/team-journey/${strikeTeamId}#strikes`
+            : "/dashboard/team-journey"
+        );
+        break;
+      }
 
       case "task_assigned": {
         const assignedTeamId = data?.team_id;

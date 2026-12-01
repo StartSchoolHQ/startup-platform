@@ -70,8 +70,8 @@ export function WeeklyReportBanner() {
     staleTime: 10 * 60 * 1000,
   });
 
-  // Only show banner from Friday through Monday 10:00 Riga time.
-  // After Monday 10:00, get_riga_week_boundaries flips to the new week
+  // Only show banner from Friday through Monday 12:00 Riga time.
+  // After Monday 12:00, get_riga_week_boundaries flips to the new week
   // and hasUserSubmittedThisWeek checks the new week (nobody submitted yet).
   // We avoid false alarms by checking if we're past Thursday in Riga time.
   const shouldShowBanner = (() => {
@@ -109,7 +109,7 @@ export function WeeklyReportBanner() {
                 <span className="text-muted-foreground"> — {weekLabel}</span>
               )}
               . Deadline:{" "}
-              <span className="font-semibold">Monday 10:00 Riga time</span>.
+              <span className="font-semibold">Monday 12:00 Riga time</span>.
               Missing it costs each team member 100 {teamLabels.points}!
             </span>
             <Link

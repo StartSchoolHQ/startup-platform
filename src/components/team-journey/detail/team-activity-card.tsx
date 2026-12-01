@@ -29,11 +29,14 @@ function Row({
   onClick: () => void;
 }) {
   return (
-    <li>
+    // The aside can hold a button of its own (Add meeting), so it sits
+    // beside the row's button, not inside it: a button in a button is
+    // invalid HTML and broke hydration.
+    <li className="group hover:bg-muted/60 flex items-center gap-3 rounded-lg pr-2 transition-colors">
       <button
         type="button"
         onClick={onClick}
-        className="group hover:bg-muted/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="focus-visible:ring-primary flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 pl-2 text-left focus-visible:ring-2 focus-visible:outline-none"
       >
         <span className="bg-muted flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
           <Icon className="text-primary h-4 w-4" />
@@ -42,9 +45,12 @@ function Row({
           <span className="block text-sm font-medium">{title}</span>
           <span className="text-muted-foreground block text-xs">{meta}</span>
         </span>
-        {aside}
-        <ChevronRight className="text-muted-foreground group-hover:text-primary h-4 w-4 shrink-0 transition-colors" />
       </button>
+      {aside}
+      <ChevronRight
+        aria-hidden
+        className="text-muted-foreground group-hover:text-primary pointer-events-none h-4 w-4 shrink-0 transition-colors"
+      />
     </li>
   );
 }
@@ -132,7 +138,7 @@ export function TeamActivityCard({
             title="Past weekly reports"
             meta={
               reportsCount === 0
-                ? "None yet. The first one is due Monday 10:00."
+                ? "None yet. The first one is due Monday 12:00."
                 : `${reportsCount} ${reportsCount === 1 ? "week" : "weeks"}${
                     lastReportWeek ? ` · latest ${lastReportWeek}` : ""
                   }`

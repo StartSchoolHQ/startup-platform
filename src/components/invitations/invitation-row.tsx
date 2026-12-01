@@ -31,6 +31,7 @@ const STATUS_CLASS: Record<string, string> = {
   accepted: "bg-green-500/10 text-green-700 dark:text-green-400",
   declined: "bg-red-500/10 text-red-700 dark:text-red-400",
   pending: "bg-muted text-muted-foreground",
+  cancelled: "bg-muted text-muted-foreground line-through",
 };
 
 function Meta({
@@ -111,19 +112,26 @@ export function ReceivedInvitationRow({
   );
 }
 
-/** An invitation you sent: who, which team, and where it stands. */
+/**
+ * An invitation you sent: who, which team, and where it stands. A pending
+ * one can be taken back with Cancel.
+ */
 export function SentInvitationRow({
   invitee,
   teamName,
   role,
   status,
   createdAt,
+  busy,
+  onCancel,
 }: {
   invitee?: Person | null;
   teamName: string;
   role?: string | null;
   status?: string | null;
   createdAt?: string | null;
+  busy?: boolean;
+  onCancel?: () => void;
 }) {
   return (
     <li className="flex items-center gap-4 px-4 py-3">
@@ -153,6 +161,11 @@ export function SentInvitationRow({
         >
           {status}
         </span>
+      )}
+      {status === "pending" && onCancel && (
+        <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
       )}
     </li>
   );

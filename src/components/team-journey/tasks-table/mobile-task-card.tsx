@@ -3,15 +3,15 @@
 import { CreditCard, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { DifficultyBadge } from "@/components/ui/difficulty-badge";
 import type { TaskTableItem } from "@/types/team-journey";
 import type { EconomyLabels } from "@/lib/economy-labels";
+import { memberShare } from "@/lib/team-journey/reward-share";
 import { TaskTitleCell } from "./title-cell";
 import { TaskResponsibleCell, type TeamMemberOption } from "./responsible-cell";
 import { TaskCooldownStatus } from "./cooldown-status";
 import { TaskRowActions } from "./row-actions";
 import { PhaseLockedBadge } from "./phase-locked-badge";
-import { DIFFICULTY_LEVEL, isCoolingDown, toBadgeStatus } from "./status";
+import { isCoolingDown, toBadgeStatus } from "./status";
 
 interface MobileTaskCardProps {
   task: TaskTableItem;
@@ -20,6 +20,8 @@ interface MobileTaskCardProps {
   badgeVariant: "my_journey" | "journey";
   isTeamMember: boolean;
   teamMembers: TeamMemberOption[];
+  /** Active members; above one, each reward also shows a member's share. */
+  teamSize?: number;
   currentUserId?: string;
   onAssignTask?: (taskId: string, userId: string) => void;
   onStartTask?: (taskId: string) => void;
@@ -38,6 +40,7 @@ export function MobileTaskCard({
   badgeVariant,
   isTeamMember,
   teamMembers,
+  teamSize = 1,
   currentUserId,
   onAssignTask,
   onStartTask,
@@ -45,6 +48,7 @@ export function MobileTaskCard({
   onOpen,
 }: MobileTaskCardProps) {
   const coolingDown = isCoolingDown(task);
+  const showShare = !isSolo && teamSize > 1;
 
   return (
     <div
@@ -65,13 +69,13 @@ export function MobileTaskCard({
       )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        {!isSolo && (
-          <DifficultyBadge level={DIFFICULTY_LEVEL[task.difficulty] ?? 1} />
-        )}
         <span className="flex items-center gap-1.5">
           <Zap className="text-primary h-3.5 w-3.5" />
           <span className="font-medium tabular-nums">{task.xp ?? 0}</span>
-          <span className="text-muted-foreground text-xs">{labels.xp}</span>
+          <span className="text-muted-foreground text-xs">
+            {labels.xp}
+            {showShare && ` · ${memberShare(task.xp, teamSize)} each`}
+          </span>
         </span>
         {labels.hasPoints && (
           <span className="flex items-center gap-1.5">
@@ -79,6 +83,7 @@ export function MobileTaskCard({
             <span className="font-medium tabular-nums">{task.points ?? 0}</span>
             <span className="text-muted-foreground text-xs">
               {labels.points}
+              {showShare && ` · ${memberShare(task.points, teamSize)} each`}
             </span>
           </span>
         )}

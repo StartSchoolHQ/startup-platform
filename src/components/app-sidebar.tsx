@@ -25,6 +25,7 @@ import {
 
 import { NotificationCenter } from "@/components/notification-center";
 import { WhatsNewDot } from "@/components/changelog/whats-new";
+import { ReviewQueueCount } from "@/components/peer-review/review-queue-count";
 
 import { NavMain } from "@/components/nav-main";
 import { adminNavItems } from "@/components/admin-nav-items";
@@ -80,6 +81,7 @@ const navMainItems: NavMainItem[] = [
     url: "/dashboard/peer-review",
     icon: FileText,
     journey: "teamJourney",
+    badge: <ReviewQueueCount />,
   },
   {
     title: "How it works",
@@ -114,6 +116,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         .from("team_members")
         .select("team_id, teams(id, name)")
         .eq("user_id", user!.id)
+        .is("left_at", null)
         .limit(1)
         .maybeSingle();
       if (!data?.teams) return null;

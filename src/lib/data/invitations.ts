@@ -128,86 +128,36 @@ export async function sendTeamInvitation(
  */
 export async function sendTeamInvitationById(
   teamId: string,
-  invitedUserId: string,
-  role: "member" | "leader" | "co_founder" = "member"
+  invitedUserId: string
 ): Promise<{ success: boolean; message: string }> {
   const supabase = createClient();
 
-  // Get current authenticated user as the inviter
-  const {
-    data: { user: currentUser },
-    error: authError,
-  } = await supabase.auth.getUser();
-  if (authError || !currentUser) {
-    throw new Error("You must be logged in to send invitations");
-  }
+  // One guarded RPC: founder only, invitee must be an active student who is
+  // not in a team and has no pending invitation to this one. Students have
+  // no direct write access to team_invitations.
+  const { data, error } = await supabase.rpc("send_team_invitation_v1", {
+    p_team_id: teamId,
+    p_invited_user_id: invitedUserId,
+  });
 
-  // Check if user exists
-  const { data: invitedUser, error: userError } = await supabase
-    .from("users")
-    .select("id, email, name")
-    .eq("id", invitedUserId)
-    .single();
+  if (error) throw new Error(teamRpcMessage(error, "Invitation not sent."));
 
-  if (userError || !invitedUser) {
-    throw new Error("User not found");
-  }
-
-  // Check if user is already a team member
-  const { data: existingMember } = await supabase
-    .from("team_members")
-    .select("id")
-    .eq("team_id", teamId)
-    .eq("user_id", invitedUser.id)
-    .is("left_at", null)
-    .maybeSingle();
-
-  if (existingMember) {
-    throw new Error("User is already a member of this team");
-  }
-
-  // Check if there's already a pending invitation
-  const { data: existingInvitations } = await supabase
-    .from("team_invitations")
-    .select("id, status")
-    .eq("team_id", teamId)
-    .eq("invited_user_id", invitedUser.id)
-    .eq("status", "pending");
-
-  if (existingInvitations && existingInvitations.length > 0) {
-    throw new Error("User already has a pending invitation for this team");
-  }
-
-  // Get team information
-  const { data: team, error: teamError } = await supabase
-    .from("teams")
-    .select("name")
-    .eq("id", teamId)
-    .single();
-
-  if (teamError || !team) {
-    throw new Error("Team not found");
-  }
-
-  // Create the invitation
-  const { error: insertError } = await supabase
-    .from("team_invitations")
-    .insert({
-      team_id: teamId,
-      invited_user_id: invitedUser.id,
-      invited_by_user_id: currentUser.id,
-      role: role,
-      status: "pending",
-    });
-
-  if (insertError) {
-    throw new Error("Failed to create invitation");
-  }
-
+  const invitedName = (data as { invited_name?: string } | null)?.invited_name;
   return {
     success: true,
-    message: `Invitation sent to ${invitedUser.name || invitedUser.email}`,
+    message: `Invitation sent to ${invitedName || "user"}`,
   };
+}
+
+/**
+ * The team RPCs raise `some_code: readable sentence`. Show the sentence,
+ * fall back when the error is not one of ours.
+ */
+function teamRpcMessage(error: { message?: string }, fallback: string) {
+  const match = /^[a-z_]+: (.+)$/.exec(error.message ?? "");
+  if (!match) return `${fallback} Try again.`;
+  const sentence = match[1];
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1) + ".";
 }
 
 /**
@@ -298,108 +248,66 @@ export async function respondToInvitation(
 ) {
   const supabase = createClient();
 
-  // Get invitation details
-  const { data: invitation, error: inviteError } = await supabase
-    .from("team_invitations")
-    .select("*")
-    .eq("id", invitationId)
-    .eq("invited_user_id", userId)
-    .eq("status", "pending")
-    .single();
+  // One atomic RPC: it checks the invitation is the caller's and still
+  // pending, that the team is active and the caller is in no team, adds the
+  // membership, marks the invitation and refreshes the member count. The
+  // caller comes from the session; `userId` is kept for the call sites.
+  void userId;
+  const { error } = await supabase.rpc("respond_team_invitation_v1", {
+    p_invitation_id: invitationId,
+    p_accept: response === "accepted",
+  });
 
-  if (inviteError || !invitation) {
-    throw new Error("Invitation not found or already responded to");
+  if (error) {
+    throw new Error(teamRpcMessage(error, "Your answer was not saved."));
   }
 
-  // If accepting, check team membership BEFORE any database changes
-  if (response === "accepted") {
-    const { data: existingMembership, error: membershipError } = await supabase
-      .from("team_members")
-      .select(
-        `
-          team_id,
-          teams!inner (
-            name
-          )
-        `
+  return { success: true };
+}
+
+/**
+ * Pending invitations of one team, for the founder's Invite tab. Readable by
+ * the founder (and by whoever sent each one) under RLS.
+ */
+export async function getPendingTeamInvitations(teamId: string) {
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("team_invitations")
+    .select(
+      `
+      id,
+      created_at,
+      invited_user:users!team_invitations_invited_user_id_fkey1 (
+        id,
+        name,
+        email,
+        avatar_url
       )
-      .eq("user_id", userId)
-      .is("left_at", null)
-      .limit(1);
+    `
+    )
+    .eq("team_id", teamId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
 
-    if (membershipError) {
-      throw new Error(
-        "Unable to verify your team membership status. Please try again."
-      );
-    }
+  if (error) throw error;
 
-    if (existingMembership && existingMembership.length > 0) {
-      const teamName =
-        (existingMembership[0].teams as unknown as TeamRelation)?.name ||
-        "Unknown Team";
-      throw new Error(
-        `Cannot accept invitation: You are already a member of "${teamName}". You can only be part of one team at a time.`
-      );
-    }
+  return data || [];
+}
 
-    // Validation passed - now make database changes atomically
+/**
+ * Cancel an invitation that is still pending. Founder of the team only
+ * (enforced in the RPC); the invitee's notification goes with it.
+ */
+export async function cancelTeamInvitation(invitationId: string) {
+  const supabase = createClient();
 
-    // First: Add user to team_members (this will trigger auto-decline of other invitations)
-    const { error: memberError } = await supabase.from("team_members").insert({
-      team_id: invitation.team_id,
-      user_id: userId,
-      team_role: invitation.role,
-    });
+  const { error } = await supabase.rpc("cancel_team_invitation_v1", {
+    p_invitation_id: invitationId,
+  });
 
-    if (memberError) {
-      // Handle unique constraint violation with clearer error message
-      if (memberError.message?.includes("unique_active_user_membership")) {
-        throw new Error(
-          "You are already a member of another team. Please leave your current team first."
-        );
-      }
-      throw new Error("Failed to add you to the team. Please try again.");
-    }
-
-    // Second: Update invitation status to "accepted"
-    const { error: updateError } = await supabase
-      .from("team_invitations")
-      .update({
-        status: response,
-        responded_at: new Date().toISOString(),
-      })
-      .eq("id", invitationId);
-
-    if (updateError) {
-      // User is already in team but invitation status not updated
-      // This is not critical - the important part (team membership) succeeded
-    }
-
-    // Third: Increment team member count
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: countError } = await (supabase as any).rpc(
-      "increment_team_member_count",
-      {
-        team_id: invitation.team_id,
-      }
-    );
-
-    if (countError) {
-      throw new Error("Failed to update team member count. Please try again.");
-    }
-  } else {
-    // For declined invitations, just update the status
-    const { error: updateError } = await supabase
-      .from("team_invitations")
-      .update({
-        status: response,
-        responded_at: new Date().toISOString(),
-      })
-      .eq("id", invitationId);
-
-    if (updateError) {
-      throw new Error("Failed to update invitation status. Please try again.");
-    }
+  if (error) {
+    throw new Error(teamRpcMessage(error, "Invitation not cancelled."));
   }
 
   return { success: true };
@@ -442,7 +350,7 @@ export async function getAvailableUsersForInvitation(
 
   // Use RPC function to get available users
   // This bypasses PostgREST limitation with auth.users access
-  const { data, error } = await (supabase as any).rpc(
+  const { data, error } = await supabase.rpc(
     "get_available_users_for_invitation",
     {
       p_team_id: teamId,

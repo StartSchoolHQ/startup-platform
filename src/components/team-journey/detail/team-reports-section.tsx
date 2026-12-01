@@ -29,7 +29,7 @@ export function TeamReportsSection({
           />
           {reports.length === 0 ? (
             <p className="text-muted-foreground py-6 text-center text-sm">
-              No weekly reports yet. The first one is due Monday 10:00.
+              No weekly reports yet. The first one is due Monday 12:00.
             </p>
           ) : (
             <WeeklyReportsTable

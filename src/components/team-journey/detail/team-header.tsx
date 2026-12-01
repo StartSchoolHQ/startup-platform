@@ -1,4 +1,4 @@
-import { ExternalLink, Settings2 } from "lucide-react";
+import { ExternalLink, Settings2, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,8 +57,10 @@ export function TeamHeader({
       ? website
       : `https://${website}`
     : null;
-  const canManage =
-    isTeamMember && !!userRole && MANAGER_ROLES.includes(userRole);
+  // Every member can open the team dialog (roster, leave team); only the
+  // founder manages from it, so only the founder's button says "Manage".
+  const canOpenTeam = isTeamMember && !!userRole;
+  const isFounder = userRole === "founder";
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -135,10 +137,14 @@ export function TeamHeader({
             </a>
           </Button>
         )}
-        {canManage && onManage && (
+        {canOpenTeam && onManage && (
           <Button variant="outline" onClick={onManage}>
-            <Settings2 className="h-4 w-4" />
-            Manage team
+            {isFounder ? (
+              <Settings2 className="h-4 w-4" />
+            ) : (
+              <Users className="h-4 w-4" />
+            )}
+            {isFounder ? "Manage team" : "Team"}
           </Button>
         )}
       </div>

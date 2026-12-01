@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { DifficultyBadge } from "@/components/ui/difficulty-badge";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -435,7 +434,17 @@ export default function PeerReviewPage() {
       if (error) throw error;
       if (!data?.success)
         throw new Error(data?.error || "Failed to submit review");
-      return { taskId, decision, feedback };
+      // What the server actually paid. A third and later rejection of the
+      // same task pays nothing (fee cap, peer_review_fixes_v1).
+      const paid = data.reviewer_reward as
+        { xp_earned?: number; points_earned?: number } | undefined;
+      return {
+        taskId,
+        decision,
+        feedback,
+        paidXp: Number(paid?.xp_earned ?? 0),
+        paidPoints: Number(paid?.points_earned ?? 0),
+      };
     },
     onMutate: async ({ progressId }) => {
       await queryClient.cancelQueries({ queryKey: ["peerReview"] });
@@ -450,22 +459,10 @@ export default function PeerReviewPage() {
       // Close modal immediately
       setModalState({ isOpen: false, selectedTask: null, isSubmitting: false });
     },
-    onSuccess: (_, variables) => {
-      const task = modalState.selectedTask;
-      const taskXP =
-        task?.tasks &&
-        typeof task.tasks === "object" &&
-        "base_xp_reward" in task.tasks
-          ? Number(task.tasks.base_xp_reward) || 20
-          : 20;
-      const taskPoints =
-        task?.tasks &&
-        typeof task.tasks === "object" &&
-        "base_points_reward" in task.tasks
-          ? Number(task.tasks.base_points_reward) || 20
-          : 20;
-      const estimatedXP = Math.max(1, Math.round(taskXP * 0.1));
-      const estimatedPoints = Math.max(1, Math.round(taskPoints * 0.1));
+    onSuccess: (result, variables) => {
+      const estimatedXP = result.paidXp;
+      const estimatedPoints = result.paidPoints;
+      const wasPaid = estimatedXP > 0 || estimatedPoints > 0;
 
       posthog.capture("peer_review_submitted", {
         task_id: variables.taskId,
@@ -481,11 +478,9 @@ export default function PeerReviewPage() {
         ? "Follow-up review"
         : "Review";
       toast.success(`${reviewType} submitted successfully! \u2705`, {
-        description: `Task ${
-          variables.decision
-        }. You earned ${estimatedXP} ${teamLabels.xp} and ${estimatedPoints} ${teamLabels.points}.${
-          variables.isContinuation ? " (Continuation review)" : ""
-        }`,
+        description: wasPaid
+          ? `Task ${variables.decision}. You earned ${estimatedXP} ${teamLabels.xp} and ${estimatedPoints} ${teamLabels.points}.`
+          : `Task ${variables.decision}. No reward this time: only the first two rejections of a task are paid.`,
         duration: 5000,
       });
 
@@ -676,7 +671,7 @@ export default function PeerReviewPage() {
             )}
 
             {loading ? (
-              <TableSkeleton columns={7} rows={3} />
+              <TableSkeleton columns={6} rows={3} />
             ) : (
               <div className="bg-card overflow-hidden rounded-xl border">
                 <div className="overflow-x-auto">
@@ -688,9 +683,6 @@ export default function PeerReviewPage() {
                         </th>
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                           Team
-                        </th>
-                        <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
-                          Difficulty
                         </th>
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                           Reviewer {teamLabels.xp} (10%)
@@ -710,7 +702,7 @@ export default function PeerReviewPage() {
                       {availableTasks.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={7}
+                            colSpan={6}
                             className="text-muted-foreground px-4 py-10 text-center text-sm"
                           >
                             No submitted tasks for review
@@ -787,9 +779,6 @@ export default function PeerReviewPage() {
                         Team
                       </th>
                       <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
-                        Difficulty
-                      </th>
-                      <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                         Reviewer {teamLabels.xp} (10%)
                       </th>
                       <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
@@ -807,7 +796,7 @@ export default function PeerReviewPage() {
                     {myAcceptedTasks.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={6}
                           className="text-muted-foreground px-4 py-10 text-center text-sm"
                         >
                           No tasks accepted for review yet
@@ -872,9 +861,6 @@ export default function PeerReviewPage() {
                           Team
                         </th>
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
-                          Difficulty
-                        </th>
-                        <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                           Status
                         </th>
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
@@ -889,7 +875,7 @@ export default function PeerReviewPage() {
                       {myTasks.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={7}
+                            colSpan={6}
                             className="text-muted-foreground px-4 py-10 text-center text-sm"
                           >
                             You haven&apos;t submitted any tasks for review
@@ -938,7 +924,7 @@ export default function PeerReviewPage() {
             className="space-y-6"
           >
             {loading ? (
-              <TableSkeleton columns={8} rows={3} />
+              <TableSkeleton columns={7} rows={3} />
             ) : (
               <div className="bg-card overflow-hidden rounded-xl border">
                 <div className="overflow-x-auto">
@@ -953,9 +939,6 @@ export default function PeerReviewPage() {
                         </th>
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                           Assignee
-                        </th>
-                        <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
-                          Difficulty
                         </th>
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                           {teamLabels.xp} Earned
@@ -975,7 +958,7 @@ export default function PeerReviewPage() {
                       {completedReviews.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={8}
+                            colSpan={7}
                             className="text-muted-foreground px-4 py-10 text-center text-sm"
                           >
                             You haven&apos;t completed any peer reviews yet
@@ -1057,20 +1040,6 @@ export default function PeerReviewPage() {
                                       "Unknown User"}
                                   </span>
                                 </div>
-                              </td>
-
-                              {/* Difficulty */}
-                              <td className="px-4 py-3">
-                                <DifficultyBadge
-                                  level={
-                                    review.tasks &&
-                                    typeof review.tasks === "object" &&
-                                    "difficulty_level" in review.tasks
-                                      ? Number(review.tasks.difficulty_level) ||
-                                        1
-                                      : 1
-                                  }
-                                />
                               </td>
 
                               {/* XP Earned */}

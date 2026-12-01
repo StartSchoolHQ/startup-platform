@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { economyLabels } from "@/lib/economy-labels";
 import { formatDate } from "@/lib/date-utils";
+import { memberShare } from "@/lib/team-journey/reward-share";
 import type { TaskPermissions } from "@/hooks/use-team-task";
 import type { TeamTask } from "@/types/team-journey";
 
@@ -61,7 +62,10 @@ export function TeamTaskActionCard({
   onCancel,
   onRetry,
   onReassign,
+  teamSize = 1,
 }: {
+  /** Active members of the task's team; the reward is split between them. */
+  teamSize?: number;
   task: TeamTask;
   permissions: TaskPermissions;
   pending: TaskActionPending;
@@ -189,6 +193,13 @@ export function TeamTaskActionCard({
               unit={labels.points}
             />
           </div>
+          {teamSize > 1 && (
+            <p className="text-muted-foreground mt-2 text-xs">
+              Split across the team. Each of the {teamSize} members gets{" "}
+              {memberShare(task.base_xp_reward, teamSize)} {labels.xp} and{" "}
+              {memberShare(task.base_points_reward, teamSize)} {labels.points}.
+            </p>
+          )}
         </div>
 
         {task.assigned_to_user_id ? (

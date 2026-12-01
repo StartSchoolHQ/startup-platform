@@ -47,17 +47,14 @@ export function ExplainStrikeModal({
 
       const supabase = createClient();
 
-      // Only allow explanation on active strikes (not resolved/rejected)
-      const { error } = await supabase
-        .from("team_strikes")
-        .update({
-          explanation: explanation.trim(),
-          explained_by_user_id: user.id,
-          explained_at: new Date().toISOString(),
-          status: "explained",
-        })
-        .eq("id", strike.id)
-        .in("status", ["active", "explained"]);
+      // explain_strike_v1: any member of the strike's team, only while the
+      // strike is active or explained. Students cannot write team_strikes
+      // directly (the old direct update silently saved nothing for members
+      // who were not leaders).
+      const { error } = await supabase.rpc("explain_strike_v1", {
+        p_strike_id: strike.id,
+        p_explanation: explanation.trim(),
+      });
 
       if (error) throw error;
     },
@@ -65,13 +62,17 @@ export function ExplainStrikeModal({
       queryClient.invalidateQueries({
         queryKey: ["teamJourney", "strikes", teamId],
       });
-      toast.success("Explanation submitted successfully!");
+      toast.success("Explanation sent. An admin will review it.");
       onOpenChange(false);
       setExplanation("");
     },
     onError: (error: Error) => {
       console.error("Error submitting explanation:", error);
-      toast.error("Failed to submit explanation");
+      toast.error(
+        error.message.includes("strike_explain_closed")
+          ? "This strike is already closed, so it can no longer be explained."
+          : "Explanation not saved. Try again."
+      );
     },
   });
 

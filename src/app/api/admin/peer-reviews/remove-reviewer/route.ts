@@ -76,6 +76,13 @@ export async function POST(request: NextRequest) {
       {
         event_type: "reviewer_removed",
         reviewer_id: task.reviewer_user_id,
+        // The client's history schema needs these four keys on every
+        // entry; without them the whole history failed to parse and the
+        // task page showed none of it.
+        reviewer_name: null,
+        reviewer_avatar_url: null,
+        decision: null,
+        feedback: "Reviewer removed by an admin.",
         removed_by: user.id,
         removed_by_name: profile?.name || "Admin",
         timestamp: new Date().toISOString(),
