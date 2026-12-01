@@ -11,7 +11,7 @@ import type {
  * helper and an example, and two choice questions were added. A card saved
  * through this form is version 2.
  */
-export const CURRENT_CARD_VERSION = 2;
+export { CURRENT_CARD_VERSION } from "@/lib/matchmaking/settings";
 
 /** The free-text questions. */
 export type FounderCardField =

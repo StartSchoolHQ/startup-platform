@@ -280,6 +280,29 @@ describe("match run writers", () => {
     expect(p.matches.map((m) => m.person.id)).toEqual([ids.c]);
   });
 
+  it("a card cannot claim version 2 without hours and work place", async () => {
+    const { error } = await asB
+      .from("founder_profiles")
+      .update({ hours_per_week: null, card_version: 2 })
+      .eq("user_id", ids.b);
+    expect(error?.message).toMatch(/founder_profiles_v2_complete/);
+  });
+
+  it("is closed for a caller whose account is not active", async () => {
+    const { error: archiveErr } = await admin
+      .from("users")
+      .update({ status: "archived" })
+      .eq("id", ids.a);
+    if (archiveErr) throw archiveErr;
+    try {
+      const { data, error } = await asA.rpc("get_find_teammates_v1");
+      expect(data).toBeNull();
+      expect(error?.message).toMatch(/find_teammates_closed/);
+    } finally {
+      await admin.from("users").update({ status: "active" }).eq("id", ids.a);
+    }
+  });
+
   it("students cannot touch the tables or the service functions", async () => {
     const table = await asB.from("teammate_matches").select("user_id");
     expect(table.error?.message).toMatch(/permission denied/i);

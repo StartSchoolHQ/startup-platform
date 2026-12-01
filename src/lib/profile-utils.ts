@@ -3,6 +3,10 @@
  */
 
 import { SupabaseClient } from "@supabase/supabase-js";
+import {
+  CURRENT_CARD_VERSION,
+  getMatchmakingSettings,
+} from "@/lib/matchmaking/settings";
 
 interface UserProfile {
   id: string;
@@ -85,8 +89,38 @@ export async function hasFounderCard(
 }
 
 /**
- * Full setup gate: name + avatar on public.users AND a founder card.
- * Used by /auth/callback, dashboard/layout.tsx and /profile/setup.
+ * Where the user's founder card stands:
+ *   "none"     — no card yet (first sign-in, normal two-step setup)
+ *   "outdated" — an old-format card while admins require the new one
+ *   "current"  — nothing to do
+ * The settings row is only read for an old card, so the common case stays
+ * one query.
+ */
+export type FounderCardState = "none" | "outdated" | "current";
+
+export async function getFounderCardState(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<FounderCardState> {
+  const { data } = await supabase
+    .from("founder_profiles")
+    .select("card_version")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!data) return "none";
+  if ((data.card_version ?? 1) >= CURRENT_CARD_VERSION) return "current";
+  try {
+    const settings = await getMatchmakingSettings(supabase);
+    return settings.cardUpdateRequired ? "outdated" : "current";
+  } catch {
+    // An unreadable settings row must never lock people out of the dashboard.
+    return "current";
+  }
+}
+
+/**
+ * Full setup gate: name + avatar on public.users AND a founder card that is
+ * current. Used by /auth/callback, dashboard/layout.tsx and /profile/setup.
  */
 export async function isSetupComplete(
   supabase: SupabaseClient,
@@ -94,5 +128,5 @@ export async function isSetupComplete(
   profile: Pick<UserProfile, "name" | "avatar_url"> | null
 ): Promise<boolean> {
   if (!isProfileComplete(profile)) return false;
-  return hasFounderCard(supabase, userId);
+  return (await getFounderCardState(supabase, userId)) === "current";
 }

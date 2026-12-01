@@ -3,18 +3,22 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { hasFounderCard, isProfileComplete } from "@/lib/profile-utils";
+import { getFounderCardState, isProfileComplete } from "@/lib/profile-utils";
+import type { FounderCardInput } from "@/lib/validation-schemas";
 import { BasicProfileForm } from "@/components/profile/basic-profile-form";
 import { FounderCardForm } from "@/components/profile/founder-card-form";
 import { SetupLoading, SetupShell } from "@/components/profile/setup-shell";
 
-type Step = "validating" | "basics" | "card";
+type Step = "validating" | "basics" | "card" | "card-update";
 
 /**
  * /profile/setup — two steps after the first Google sign-in:
  *   1. name + avatar (public.users)          2. founder card (founder_profiles)
  * Both must exist before /dashboard lets the user in (see dashboard/layout.tsx
  * and /auth/callback). A user who already has both is sent straight on.
+ *
+ * While admins require the new card format (Find teammates), a user with an
+ * old card lands here too: the card step only, with their answers pre-filled.
  */
 export default function ProfileSetupPage() {
   const router = useRouter();
@@ -22,6 +26,7 @@ export default function ProfileSetupPage() {
   const [initialName, setInitialName] = useState("");
   const [namePrefilled, setNamePrefilled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savedCard, setSavedCard] = useState<FounderCardInput | null>(null);
 
   useEffect(() => {
     const validateAccess = async () => {
@@ -35,18 +40,30 @@ export default function ProfileSetupPage() {
         return;
       }
 
-      const [{ data: profile }, cardDone] = await Promise.all([
+      const [{ data: profile }, cardState] = await Promise.all([
         supabase
           .from("users")
           .select("name, avatar_url")
           .eq("id", user.id)
           .maybeSingle(),
-        hasFounderCard(supabase, user.id),
+        getFounderCardState(supabase, user.id),
       ]);
       const basicsDone = isProfileComplete(profile);
 
-      if (basicsDone && cardDone) {
+      if (basicsDone && cardState === "current") {
         router.replace("/dashboard");
+        return;
+      }
+      if (basicsDone && cardState === "outdated") {
+        const { data: card } = await supabase
+          .from("founder_profiles")
+          .select(
+            "background_lean, background_reason, bio_energizes, bio_skills, bio_gaps, work_place, hours_per_week"
+          )
+          .eq("user_id", user.id)
+          .maybeSingle();
+        setSavedCard((card as FounderCardInput | null) ?? null);
+        setStep("card-update");
         return;
       }
       if (basicsDone) {
@@ -86,6 +103,28 @@ export default function ProfileSetupPage() {
           onDone={() => {
             setError(null);
             setStep("card");
+          }}
+        />
+      </SetupShell>
+    );
+  }
+
+  if (step === "card-update") {
+    return (
+      <SetupShell
+        step={2}
+        title="Update your founder card"
+        description="We changed the questions so we can suggest teammates. Check your answers and add two new ones."
+        error={error}
+        onDismissError={() => setError(null)}
+      >
+        <FounderCardForm
+          initial={savedCard}
+          submitLabel="Save and continue"
+          onError={setError}
+          onDone={() => {
+            router.push("/dashboard");
+            router.refresh();
           }}
         />
       </SetupShell>
