@@ -92,8 +92,8 @@ export default function FindTeammatesPage() {
       <Header />
       {data.me.on_team && (
         <p className="bg-muted/50 rounded-lg px-4 py-3 text-sm">
-          You&apos;re already on a team. This page shows students who don&apos;t
-          have one yet.
+          Looking for one more person for your team? These students don&apos;t
+          have a team yet.
         </p>
       )}
       <MatchList

@@ -34,6 +34,10 @@ membership on an active team, other than the reader. Checked on every read, so
 someone who joins a team disappears at once. Test accounts
 (`test_%@test.local`) are only ever shown to other test accounts.
 
+**Test flag (added 2026-12-01, on):** while `platform_settings.matchmaking_test`
+is `{"include_admins": true}`, admins who meet every other rule are suggested
+too. Set it to `false` or delete the row before students get the page.
+
 ## How matches are computed
 
 On page visit, not on a schedule:
