@@ -13,7 +13,8 @@ import { PostHog } from "posthog-node";
  * local runs without PostHog never emit anything.
  */
 
-export type AiFeature = "startie" | "ai_review" | "program_assistant";
+export type AiFeature =
+  "startie" | "ai_review" | "program_assistant" | "matchmaking";
 
 export interface AiMessage {
   role: string;

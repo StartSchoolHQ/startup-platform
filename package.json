@@ -13,6 +13,7 @@
     "test:rewards": "vitest run tests/rewards",
     "ai-review:calibrate": "npx tsx scripts/ai-review-calibrate.ts",
     "ai-review:replay": "npx tsx scripts/ai-review-replay.ts",
+    "matchmaking:dry-run": "npx tsx scripts/matchmaking-dry-run.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "typecheck": "tsc --noEmit",

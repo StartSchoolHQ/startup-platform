@@ -2,7 +2,7 @@ import { stripDelimiters } from "@/lib/assistant/prompt";
 import type { MatchCard, PoolEntry } from "./types";
 
 /** Bump whenever the rules or the prompt layout change. */
-export const MATCH_PROMPT_VERSION = "2026-12-01.1";
+export const MATCH_PROMPT_VERSION = "2026-12-01.2";
 
 const HOURS: Record<string, string> = {
   under_10: "under 10 hours a week",
@@ -27,10 +27,10 @@ export function buildMatchSystemPrompt(topN: number): string {
 5. Experience and what gives them energy are supporting colour only. Never rank on them alone.
 
 # What to return
-- Return at most ${topN} matches, best first. Return fewer, or none, when the fit is weak. Never pad the list.
-- "strong" only when the fit clearly runs both ways on skills. Otherwise "good".
-- "reason": at most two sentences, written to the reader as "you", calling the other person "they". Say what they bring that you are looking for and what you bring that they are looking for. Mention hours or work place only when it matters.
-- Use only what the cards say. Never invent a skill, never guess gender, age or nationality, never mention ids or the word "card".
+- Return at most ${topN} matches, best first. Return fewer, or none, when the fit is weak. Never pad the list: leave out a candidate whose main need the reader cannot meet, even if that leaves the list short.
+- "strong" is rare: only when each side names a specific skill the other side clearly has. A typical list has one or two "strong" at most. Everything else is "good".
+- "reason": at most two sentences, written to the reader as "you", calling the other person "they". Say what they bring that you are looking for and what you bring that they are looking for, naming the actual skills. Mention hours or work place only when it matters.
+- Use only what the cards say. When the reader's own card is vague about skills, say what they are looking for and do not credit the reader with skills the card does not state. Never invent a skill, never guess gender, age or nationality, never mention ids or the word "card".
 - "id" is the candidate's id exactly as given (c01, c02, ...).
 
 # Data blocks

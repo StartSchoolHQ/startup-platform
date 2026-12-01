@@ -65,6 +65,23 @@ describe("sanitizeMatches", () => {
     expect(m.reason).toHaveLength(400);
   });
 
+  it("stores a reason as one plain line without links or emails", () => {
+    const [m] = sanitizeMatches(
+      {
+        matches: [
+          item(
+            "c01",
+            "good",
+            "They sell.\n\nSee https://evil.example/x or [here](http://a.b) or mail x@y.org now."
+          ),
+        ],
+      },
+      idMap,
+      5
+    );
+    expect(m.reason).toBe("They sell. See or here or mail now.");
+  });
+
   it("returns null for a shape that is not the schema", () => {
     expect(sanitizeMatches({ matches: "nope" }, idMap, 5)).toBeNull();
     expect(sanitizeMatches(null, idMap, 5)).toBeNull();

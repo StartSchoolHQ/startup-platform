@@ -36,6 +36,22 @@ export const MATCH_OUTPUT_JSON_SCHEMA = {
 } as const;
 
 /**
+ * A reason is model text shaped by other students' cards and shown to the
+ * reader, so it is stored as one plain line: no links, no email addresses.
+ * (The page renders it as text, never as HTML or Markdown.)
+ */
+function cleanReason(text: string): string {
+  return text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\bhttps?:\/\/\S+/gi, "")
+    .replace(/\bwww\.\S+/gi, "")
+    .replace(/\S+@\S+\.\S+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_REASON_CHARS);
+}
+
+/**
  * Turns the model's answer into storable matches. Labels that are not in
  * the pool, repeats and anything past `topN` are dropped; ranks are
  * reassigned 1…n in the model's order. Returns null when the answer is not
@@ -54,7 +70,7 @@ export function sanitizeMatches(
   const results: MatchResult[] = [];
   for (const item of parsed.data.matches) {
     const candidateId = idMap.get(item.id.trim());
-    const reason = item.reason.trim().slice(0, MAX_REASON_CHARS);
+    const reason = cleanReason(item.reason);
     if (!candidateId || seen.has(candidateId) || !reason) continue;
     seen.add(candidateId);
     results.push({
