@@ -29,6 +29,7 @@ export type Database = {
           sort_order: number | null;
           xp_reward: number | null;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean | null;
           always_unlocked?: boolean;
@@ -91,6 +92,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           attempt: number;
           claimed_at?: string | null;
@@ -186,6 +188,7 @@ export type Database = {
           until: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_id?: string | null;
           created_at?: string;
@@ -236,6 +239,7 @@ export type Database = {
           thread_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cache_write_tokens?: number | null;
           cached_tokens?: number | null;
@@ -301,6 +305,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -339,6 +344,7 @@ export type Database = {
           record_id: string;
           table_name: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           changed_by_user_id?: string | null;
@@ -382,6 +388,7 @@ export type Database = {
           team_id: string;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           call_type?: string | null;
           cancelled_at?: string | null;
@@ -441,6 +448,7 @@ export type Database = {
           row_data: Json;
           tbl: string;
         };
+        ComputedFields: never;
         Insert: {
           backed_up_at?: string;
           row_data: Json;
@@ -464,6 +472,7 @@ export type Database = {
           next_seq: number;
           number_prefix: string;
         };
+        ComputedFields: never;
         Insert: {
           admission_date?: string | null;
           closed_at?: string | null;
@@ -499,6 +508,7 @@ export type Database = {
           storage_path: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           batch_id: string;
           diploma_number: string;
@@ -554,19 +564,26 @@ export type Database = {
           bio_energizes: string;
           bio_gaps: string;
           bio_skills: string;
+          card_version: number;
           created_at: string;
+          hours_per_week: string | null;
           updated_at: string;
           user_id: string;
+          work_place: string | null;
         };
+        ComputedFields: never;
         Insert: {
           background_lean: string;
           background_reason: string;
           bio_energizes: string;
           bio_gaps: string;
           bio_skills: string;
+          card_version?: number;
           created_at?: string;
+          hours_per_week?: string | null;
           updated_at?: string;
           user_id: string;
+          work_place?: string | null;
         };
         Update: {
           background_lean?: string;
@@ -574,9 +591,12 @@ export type Database = {
           bio_energizes?: string;
           bio_gaps?: string;
           bio_skills?: string;
+          card_version?: number;
           created_at?: string;
+          hours_per_week?: string | null;
           updated_at?: string;
           user_id?: string;
+          work_place?: string | null;
         };
         Relationships: [
           {
@@ -587,6 +607,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      janis_reset_backup_20261127: {
+        Row: {
+          backed_up_at: string;
+          row_data: Json;
+          tbl: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          backed_up_at?: string;
+          row_data: Json;
+          tbl: string;
+        };
+        Update: {
+          backed_up_at?: string;
+          row_data?: Json;
+          tbl?: string;
+        };
+        Relationships: [];
       };
       leaderboard_snapshots: {
         Row: {
@@ -601,6 +640,7 @@ export type Database = {
           week_number: number;
           week_year: number;
         };
+        ComputedFields: never;
         Insert: {
           achievements_count?: number;
           created_at?: string | null;
@@ -646,6 +686,7 @@ export type Database = {
           type: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string | null;
           data?: Json | null;
@@ -683,6 +724,7 @@ export type Database = {
           updated_by: string | null;
           value: Json;
         };
+        ComputedFields: never;
         Insert: {
           key: string;
           updated_at?: string;
@@ -707,6 +749,7 @@ export type Database = {
           synced_at: string;
           track: string;
         };
+        ComputedFields: never;
         Insert: {
           cohort?: string | null;
           id?: string;
@@ -737,6 +780,7 @@ export type Database = {
           sort_order: number;
           weeks: number | null;
         };
+        ComputedFields: never;
         Insert: {
           csv_column: string;
           description?: string | null;
@@ -764,6 +808,7 @@ export type Database = {
           template_code: string | null;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id?: string | null;
           peer_review_criteria?: Json | null;
@@ -785,6 +830,7 @@ export type Database = {
           template_code: string | null;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id?: string | null;
           resources?: Json | null;
@@ -812,6 +858,7 @@ export type Database = {
           user_id: string | null;
           verified: boolean | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string | null;
           ended_at?: string | null;
@@ -861,6 +908,7 @@ export type Database = {
           occurred_at: string;
           payload: Json | null;
         };
+        ComputedFields: never;
         Insert: {
           agreement_id: string;
           event_type: Database["public"]["Enums"]["scholarship_event_type"];
@@ -916,6 +964,7 @@ export type Database = {
           unsigned_pdf_path: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           agreement_type: Database["public"]["Enums"]["scholarship_agreement_type"];
           archived_at?: string | null;
@@ -990,6 +1039,7 @@ export type Database = {
           week_start_date: string | null;
           week_year: number | null;
         };
+        ComputedFields: never;
         Insert: {
           backed_up_at?: string | null;
           id?: string | null;
@@ -1018,6 +1068,7 @@ export type Database = {
         Row: {
           id: string;
         };
+        ComputedFields: never;
         Insert: {
           id: string;
         };
@@ -1041,6 +1092,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           last_submission_at?: string;
@@ -1071,6 +1123,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_note?: string | null;
           attachments?: Json;
@@ -1129,6 +1182,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -1196,6 +1250,7 @@ export type Database = {
           updated_at: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           activity_type: string;
           assigned_at?: string | null;
@@ -1286,6 +1341,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           draft: Json;
@@ -1331,6 +1387,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           achievement_id: string;
           admin_note?: string | null;
@@ -1418,6 +1475,7 @@ export type Database = {
           title: string;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           achievement_id?: string | null;
           activity_type?: string;
@@ -1517,6 +1575,7 @@ export type Database = {
           team_id: string;
           xp_awarded: number;
         };
+        ComputedFields: never;
         Insert: {
           achievement_id: string;
           completed_at?: string;
@@ -1563,6 +1622,7 @@ export type Database = {
           status: string | null;
           team_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string | null;
           id?: string;
@@ -1621,6 +1681,7 @@ export type Database = {
           week_number: number;
           week_year: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string | null;
           id?: string;
@@ -1666,6 +1727,7 @@ export type Database = {
           team_role: Database["public"]["Enums"]["team_role_type"] | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
           joined_at?: string | null;
@@ -1723,6 +1785,7 @@ export type Database = {
           week_year: number | null;
           xp_penalty: number | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string | null;
           description?: string | null;
@@ -1814,6 +1877,7 @@ export type Database = {
           template_code: string | null;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id?: string | null;
           peer_review_criteria?: Json | null;
@@ -1827,6 +1891,103 @@ export type Database = {
           updated_at?: string | null;
         };
         Relationships: [];
+      };
+      teammate_match_runs: {
+        Row: {
+          cached_tokens: number | null;
+          cost_usd: number | null;
+          error: string | null;
+          finished_at: string | null;
+          input_tokens: number | null;
+          model: string | null;
+          output_tokens: number | null;
+          pool_signature: string | null;
+          prompt_version: string | null;
+          started_at: string;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cached_tokens?: number | null;
+          cost_usd?: number | null;
+          error?: string | null;
+          finished_at?: string | null;
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          pool_signature?: string | null;
+          prompt_version?: string | null;
+          started_at?: string;
+          status: string;
+          user_id: string;
+        };
+        Update: {
+          cached_tokens?: number | null;
+          cost_usd?: number | null;
+          error?: string | null;
+          finished_at?: string | null;
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          pool_signature?: string | null;
+          prompt_version?: string | null;
+          started_at?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "teammate_match_runs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      teammate_matches: {
+        Row: {
+          candidate_id: string;
+          created_at: string;
+          rank: number;
+          reason: string;
+          strength: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          candidate_id: string;
+          created_at?: string;
+          rank: number;
+          reason: string;
+          strength: string;
+          user_id: string;
+        };
+        Update: {
+          candidate_id?: string;
+          created_at?: string;
+          rank?: number;
+          reason?: string;
+          strength?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "teammate_matches_candidate_id_fkey";
+            columns: ["candidate_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "teammate_matches_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       teams: {
         Row: {
@@ -1847,6 +2008,7 @@ export type Database = {
           website: string | null;
           weekly_maintenance_cost: number | null;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           batch_id?: string | null;
@@ -1920,6 +2082,7 @@ export type Database = {
           week_year: number | null;
           xp_change: number;
         };
+        ComputedFields: never;
         Insert: {
           achievement_id?: string | null;
           activity_type: string;
@@ -2013,6 +2176,7 @@ export type Database = {
           user_id: string;
           xp_awarded: number | null;
         };
+        ComputedFields: never;
         Insert: {
           achievement_id: string;
           completed_at?: string | null;
@@ -2072,6 +2236,7 @@ export type Database = {
           total_xp: number;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           batch_id?: string | null;
@@ -2141,6 +2306,7 @@ export type Database = {
           week_number: number;
           week_year: number;
         };
+        ComputedFields: never;
         Insert: {
           context: string;
           email: string;
@@ -2187,6 +2353,7 @@ export type Database = {
           week_start_date: string;
           week_year: number;
         };
+        ComputedFields: never;
         Insert: {
           context?: string | null;
           created_at?: string | null;
@@ -2241,7 +2408,10 @@ export type Database = {
     Functions: {
       _admin_scope_teams: { Args: { p_batch_id: string }; Returns: string[] };
       _admin_scope_users: { Args: { p_batch_id: string }; Returns: string[] };
-      _analytics_assert_admin: { Args: never; Returns: undefined };
+      _analytics_assert_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       _analytics_events_v1: {
         Args: { p_batch_id: string; p_include_test?: boolean };
         Returns: {
@@ -2279,12 +2449,30 @@ export type Database = {
           user_id: string;
         }[];
       };
-      _analytics_settings_v1: { Args: never; Returns: Json };
+      _analytics_settings_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       _analytics_week_v1: {
         Args: { p_batch_id: string; p_date: string };
         Returns: number;
       };
+      _find_teammates_open_v1: {
+        Args: { p_user_id: string };
+        Returns: boolean;
+      };
       _qwasar_norm_name_v1: { Args: { p: string }; Returns: string };
+      _teammate_candidate_ids_v1: {
+        Args: { p_user_id: string };
+        Returns: string[];
+      };
+      _teammate_card_v1: { Args: { p_user_id: string }; Returns: Json };
+      _teammate_person_v1: { Args: { p_user_id: string }; Returns: Json };
+      _teammate_pool_signature_v1: {
+        Args: { p_user_id: string };
+        Returns: string;
+      };
+      _teammate_run_stale_v1: { Args: { p_user_id: string }; Returns: boolean };
       accept_external_task_for_review: {
         Args: { p_progress_id: string };
         Returns: Json;
@@ -2363,12 +2551,18 @@ export type Database = {
         Args: { p_raw: Json };
         Returns: Json;
       };
-      ai_review_requeue_stale_v1: { Args: never; Returns: number };
+      ai_review_requeue_stale_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       analytics_dismiss_v1: {
         Args: { p_note: string; p_user_id: string };
         Returns: string;
       };
-      assert_admin_or_service_v1: { Args: never; Returns: undefined };
+      assert_admin_or_service_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       assign_individual_task: {
         Args: { p_task_id: string; p_user_id: string };
         Returns: Json;
@@ -2462,14 +2656,14 @@ export type Database = {
         Returns: Json;
       };
       check_missed_weekly_reports: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           missed_weeks: number;
           team_id: string;
         }[];
       };
       check_missed_weekly_reports_team_context: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           team_id: string;
           team_name: string;
@@ -2482,7 +2676,7 @@ export type Database = {
         }[];
       };
       check_missed_weekly_reports_team_context_backup_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           team_id: string;
           team_name: string;
@@ -2495,7 +2689,7 @@ export type Database = {
         }[];
       };
       check_missed_weekly_reports_team_context_backup_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           team_id: string;
           team_name: string;
@@ -2508,7 +2702,7 @@ export type Database = {
         }[];
       };
       check_missed_weekly_reports_team_context_backup_v3: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           team_id: string;
           team_name: string;
@@ -2525,7 +2719,10 @@ export type Database = {
         Returns: boolean;
       };
       claim_diploma_number: { Args: { p_batch_id: string }; Returns: string };
-      cleanup_test_scholarship_agreements: { Args: never; Returns: number };
+      cleanup_test_scholarship_agreements: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       close_batch_v1: {
         Args: {
           p_batch_id: string;
@@ -2698,7 +2895,7 @@ export type Database = {
         }[];
       };
       get_admin_program_health: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_14d: number;
           active_7d: number;
@@ -2715,7 +2912,7 @@ export type Database = {
         }[];
       };
       get_admin_program_health_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_14d: number;
           active_7d: number;
@@ -2742,7 +2939,7 @@ export type Database = {
         }[];
       };
       get_admin_program_health_v3: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_14d: number;
           active_7d: number;
@@ -2796,7 +2993,7 @@ export type Database = {
         }[];
       };
       get_admin_task_pipeline_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           activity_type: string;
           count: number;
@@ -2812,7 +3009,7 @@ export type Database = {
         }[];
       };
       get_admin_weekly_trends: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_students: number;
           report_submissions: number;
@@ -2833,7 +3030,10 @@ export type Database = {
           week_year: number;
         }[];
       };
-      get_ai_review_admin_summary_v1: { Args: never; Returns: Json };
+      get_ai_review_admin_summary_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_ai_review_status_v1: {
         Args: { p_progress_id: string };
         Returns: Json;
@@ -2850,9 +3050,15 @@ export type Database = {
           user_id: string;
         }[];
       };
-      get_analytics_economy: { Args: never; Returns: Json };
+      get_analytics_economy: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_analytics_economy_v2: { Args: { p_batch_id: string }; Returns: Json };
-      get_analytics_meetings: { Args: never; Returns: Json };
+      get_analytics_meetings: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_analytics_meetings_v2: {
         Args: { p_batch_id: string };
         Returns: Json;
@@ -2870,7 +3076,7 @@ export type Database = {
         Returns: Json;
       };
       get_analytics_overview: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_teams: number;
           avg_score: number;
@@ -2921,7 +3127,10 @@ export type Database = {
         }[];
       };
       get_analytics_pulse_v1: { Args: { p_batch_id: string }; Returns: Json };
-      get_analytics_retention: { Args: never; Returns: Json };
+      get_analytics_retention: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_analytics_retention_v2: {
         Args: { p_batch_id: string };
         Returns: Json;
@@ -2943,7 +3152,10 @@ export type Database = {
           title: string;
         }[];
       };
-      get_analytics_strikes: { Args: never; Returns: Json };
+      get_analytics_strikes: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_analytics_strikes_v2: { Args: { p_batch_id: string }; Returns: Json };
       get_analytics_student_detail: {
         Args: { p_user_id: string };
@@ -2962,7 +3174,7 @@ export type Database = {
         }[];
       };
       get_analytics_students: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           avg_score: number;
           last_submitted: string;
@@ -2993,12 +3205,15 @@ export type Database = {
           weeks_submitted: number;
         }[];
       };
-      get_analytics_task_friction: { Args: never; Returns: Json };
+      get_analytics_task_friction: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_analytics_task_friction_v2: {
         Args: { p_batch_id: string };
         Returns: Json;
       };
-      get_analytics_tasks: { Args: never; Returns: Json };
+      get_analytics_tasks: { Args: Record<PropertyKey, never>; Returns: Json };
       get_analytics_tasks_v2: { Args: { p_batch_id: string }; Returns: Json };
       get_analytics_team_detail: {
         Args: { p_team_id: string };
@@ -3016,7 +3231,7 @@ export type Database = {
         }[];
       };
       get_analytics_teams: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           avg_score: number;
           reports: number;
@@ -3065,7 +3280,10 @@ export type Database = {
           user_name: string;
         }[];
       };
-      get_assistant_admin_stats_v1: { Args: never; Returns: Json };
+      get_assistant_admin_stats_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_assistant_admin_threads_v1: {
         Args: {
           p_flagged_only?: boolean;
@@ -3266,13 +3484,20 @@ export type Database = {
           xp_reward: number;
         }[];
       };
-      get_individual_weekly_report_status_v1: { Args: never; Returns: Json };
+      get_find_teammates_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_individual_weekly_report_status_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_individual_weekly_report_status_v1_backup_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       get_invitation_status: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           accepted_at: string;
           email: string;
@@ -3453,7 +3678,7 @@ export type Database = {
         Returns: Json;
       };
       get_my_journey_recurring_status_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           achievement_id: string;
           achievement_name: string;
@@ -3470,7 +3695,10 @@ export type Database = {
           title: string;
         }[];
       };
-      get_program_assistant_latest_v1: { Args: never; Returns: Json };
+      get_program_assistant_latest_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       get_recurring_task_status: {
         Args: { team_id_param: string; user_id_param?: string };
         Returns: {
@@ -3558,7 +3786,7 @@ export type Database = {
         }[];
       };
       get_student_progress_overview: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           days_since_last_activity: number;
           health_status: string;
@@ -3577,7 +3805,7 @@ export type Database = {
         }[];
       };
       get_student_progress_overview_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           avg_xp_per_member: number;
           days_since_last_xp: number;
@@ -3599,7 +3827,7 @@ export type Database = {
         }[];
       };
       get_students_health_overview_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           days_since_last_active: number;
           email: string;
@@ -3617,7 +3845,7 @@ export type Database = {
         }[];
       };
       get_students_health_overview_v2_backup_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           days_since_last_active: number;
           email: string;
@@ -3965,7 +4193,7 @@ export type Database = {
         }[];
       };
       get_teams_with_stats: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           id: string;
@@ -3978,7 +4206,7 @@ export type Database = {
         }[];
       };
       get_teams_with_stats_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           archived_at: string;
           batch_id: string;
@@ -3994,7 +4222,7 @@ export type Database = {
         }[];
       };
       get_teams_with_stats_v2_backup_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           archived_at: string;
           batch_id: string;
@@ -4291,10 +4519,10 @@ export type Database = {
         Args: { p_amount: number; p_user_id: string };
         Returns: number;
       };
-      is_admin_v1: { Args: never; Returns: boolean };
+      is_admin_v1: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_task_recurring: { Args: { task_id: string }; Returns: boolean };
       journey_enabled_v1: { Args: { p_journey: string }; Returns: boolean };
-      leave_team_v1: { Args: never; Returns: Json };
+      leave_team_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       mark_all_notifications_seen: {
         Args: { user_id_param: string };
         Returns: number;
@@ -4334,7 +4562,10 @@ export type Database = {
         Returns: number;
       };
       program_kick_run_v1: { Args: { p_kind?: string }; Returns: undefined };
-      program_request_sheet_refresh_v1: { Args: never; Returns: number };
+      program_request_sheet_refresh_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       program_run_digest_v1: { Args: { p_run_id?: string }; Returns: Json };
       program_run_finish_v1: {
         Args: {
@@ -4362,12 +4593,18 @@ export type Database = {
         Args: { p_kind: string; p_rows: Json; p_snapshot_date: string };
         Returns: Json;
       };
-      program_student_tracks_v1: { Args: never; Returns: Json };
+      program_student_tracks_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       program_verdicts_write_v1: {
         Args: { p_run_id: string; p_snapshot_date: string };
         Returns: Json;
       };
-      program_watchdog_v1: { Args: never; Returns: undefined };
+      program_watchdog_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       qwasar_student_track_upsert_v1: { Args: { p_rows: Json }; Returns: Json };
       qwasar_student_track_upsert_v1_backup_v1: {
         Args: { p_rows: Json };
@@ -4409,7 +4646,7 @@ export type Database = {
       };
       reopen_batch_v1: { Args: { p_batch_id: string }; Returns: Json };
       reset_available_recurring_tasks: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           reset_count: number;
           task_id: string;
@@ -4417,7 +4654,7 @@ export type Database = {
         }[];
       };
       reset_available_recurring_tasks_backup_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           task_id: string;
           task_title: string;
@@ -4548,8 +4785,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      scholarship_expire_pending: { Args: never; Returns: number };
-      scholarship_expire_pending_backup_v1: { Args: never; Returns: number };
+      scholarship_expire_pending: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      scholarship_expire_pending_backup_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       scholarship_minimize_archived: {
         Args: { p_id: string };
         Returns: {
@@ -5123,26 +5366,44 @@ export type Database = {
         Args: { p_invited_user_id: string; p_team_id: string };
         Returns: Json;
       };
-      send_weekly_report_reminders: { Args: never; Returns: number };
-      send_weekly_report_reminders_backup_v1: { Args: never; Returns: number };
-      send_weekly_report_reminders_backup_v2: { Args: never; Returns: number };
-      send_weekly_report_reminders_backup_v3: { Args: never; Returns: number };
-      send_weekly_report_reminders_backup_v4: { Args: never; Returns: number };
-      send_weekly_report_reminders_sunday: { Args: never; Returns: number };
+      send_weekly_report_reminders: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      send_weekly_report_reminders_backup_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      send_weekly_report_reminders_backup_v2: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      send_weekly_report_reminders_backup_v3: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      send_weekly_report_reminders_backup_v4: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      send_weekly_report_reminders_sunday: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       send_weekly_report_reminders_sunday_backup_v1: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: number;
       };
       send_weekly_report_reminders_sunday_backup_v2: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: number;
       };
       send_weekly_report_reminders_sunday_backup_v3: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: number;
       };
       send_weekly_report_reminders_sunday_backup_v4: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: number;
       };
       set_platform_setting_v1: {
@@ -5268,6 +5529,20 @@ export type Database = {
           p_title: string;
         };
         Returns: Json;
+      };
+      teammate_match_begin_v1: { Args: { p_user_id: string }; Returns: Json };
+      teammate_match_fail_v1: {
+        Args: { p_error: string; p_user_id: string };
+        Returns: undefined;
+      };
+      teammate_match_finish_v1: {
+        Args: {
+          p_matches: Json;
+          p_meta: Json;
+          p_signature: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
       };
       update_meeting_draft: {
         Args: {
