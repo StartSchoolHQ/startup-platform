@@ -12,13 +12,21 @@
 import { createClient } from "../supabase/client";
 
 /**
+ * Every `users` column a signed-in session may read. `personal_code` is
+ * deliberately absent: it is readable by the service role only, so a
+ * `select("*")` on this table fails for students and admins alike.
+ */
+const USER_PROFILE_COLUMNS =
+  "id, name, email, avatar_url, primary_role, status, batch_id, invited_by, graduation_level, daily_validation_xp, total_xp, total_points, my_journey_xp, my_journey_credits, team_xp, team_points, qwasar_username, startup_module_completed, created_at, updated_at";
+
+/**
  * Get user profile by ID
  */
 export async function getUserProfile(userId: string) {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("users")
-    .select("*")
+    .select(USER_PROFILE_COLUMNS)
     .eq("id", userId)
     .single();
 

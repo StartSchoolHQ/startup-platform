@@ -372,7 +372,7 @@ export async function getInvitationAvailabilityStats() {
   // Total users
   const { count: totalUsers, error: totalError } = await supabase
     .from("users")
-    .select("*", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true });
 
   if (totalError) throw totalError;
 
