@@ -68,7 +68,7 @@ export type Database = {
           cost_usd: number | null;
           created_at: string;
           criteria_results: Json | null;
-          criteria_snapshot: Json;
+          criteria_snapshot: NonNullable<Json>;
           decided_by: string | null;
           decision: boolean | null;
           error: string | null;
@@ -87,7 +87,7 @@ export type Database = {
           stage: string | null;
           started_at: string | null;
           status: string;
-          submission_snapshot: Json;
+          submission_snapshot: NonNullable<Json>;
           task_id: string;
           updated_at: string;
           user_id: string;
@@ -100,7 +100,7 @@ export type Database = {
           cost_usd?: number | null;
           created_at?: string;
           criteria_results?: Json | null;
-          criteria_snapshot: Json;
+          criteria_snapshot: NonNullable<Json>;
           decided_by?: string | null;
           decision?: boolean | null;
           error?: string | null;
@@ -119,7 +119,7 @@ export type Database = {
           stage?: string | null;
           started_at?: string | null;
           status?: string;
-          submission_snapshot: Json;
+          submission_snapshot: NonNullable<Json>;
           task_id: string;
           updated_at?: string;
           user_id: string;
@@ -131,7 +131,7 @@ export type Database = {
           cost_usd?: number | null;
           created_at?: string;
           criteria_results?: Json | null;
-          criteria_snapshot?: Json;
+          criteria_snapshot?: NonNullable<Json>;
           decided_by?: string | null;
           decision?: boolean | null;
           error?: string | null;
@@ -150,7 +150,7 @@ export type Database = {
           stage?: string | null;
           started_at?: string | null;
           status?: string;
-          submission_snapshot?: Json;
+          submission_snapshot?: NonNullable<Json>;
           task_id?: string;
           updated_at?: string;
           user_id?: string;
@@ -300,7 +300,7 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          page_context: Json;
+          page_context: NonNullable<Json>;
           title: string;
           updated_at: string;
           user_id: string;
@@ -309,7 +309,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
-          page_context?: Json;
+          page_context?: NonNullable<Json>;
           title: string;
           updated_at?: string;
           user_id: string;
@@ -317,7 +317,7 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
-          page_context?: Json;
+          page_context?: NonNullable<Json>;
           title?: string;
           updated_at?: string;
           user_id?: string;
@@ -442,25 +442,6 @@ export type Database = {
           },
         ];
       };
-      deleted_janis_reset_backup_20260925: {
-        Row: {
-          backed_up_at: string;
-          row_data: Json;
-          tbl: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          backed_up_at?: string;
-          row_data: Json;
-          tbl: string;
-        };
-        Update: {
-          backed_up_at?: string;
-          row_data?: Json;
-          tbl?: string;
-        };
-        Relationships: [];
-      };
       diploma_batches: {
         Row: {
           admission_date: string | null;
@@ -503,7 +484,7 @@ export type Database = {
           id: string;
           issued_at: string;
           issued_by: string;
-          snapshot: Json;
+          snapshot: NonNullable<Json>;
           status: string;
           storage_path: string;
           user_id: string;
@@ -516,7 +497,7 @@ export type Database = {
           id?: string;
           issued_at?: string;
           issued_by: string;
-          snapshot: Json;
+          snapshot: NonNullable<Json>;
           status?: string;
           storage_path: string;
           user_id: string;
@@ -528,7 +509,7 @@ export type Database = {
           id?: string;
           issued_at?: string;
           issued_by?: string;
-          snapshot?: Json;
+          snapshot?: NonNullable<Json>;
           status?: string;
           storage_path?: string;
           user_id?: string;
@@ -611,18 +592,18 @@ export type Database = {
       janis_reset_backup_20261127: {
         Row: {
           backed_up_at: string;
-          row_data: Json;
+          row_data: NonNullable<Json>;
           tbl: string;
         };
         ComputedFields: never;
         Insert: {
           backed_up_at?: string;
-          row_data: Json;
+          row_data: NonNullable<Json>;
           tbl: string;
         };
         Update: {
           backed_up_at?: string;
-          row_data?: Json;
+          row_data?: NonNullable<Json>;
           tbl?: string;
         };
         Relationships: [];
@@ -722,20 +703,20 @@ export type Database = {
           key: string;
           updated_at: string;
           updated_by: string | null;
-          value: Json;
+          value: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
           key: string;
           updated_at?: string;
           updated_by?: string | null;
-          value: Json;
+          value: NonNullable<Json>;
         };
         Update: {
           key?: string;
           updated_at?: string;
           updated_by?: string | null;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Relationships: [];
       };
@@ -818,28 +799,6 @@ export type Database = {
         Update: {
           id?: string | null;
           peer_review_criteria?: Json | null;
-          template_code?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
-      reading_resources_backup_20260930: {
-        Row: {
-          id: string | null;
-          resources: Json | null;
-          template_code: string | null;
-          updated_at: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          id?: string | null;
-          resources?: Json | null;
-          template_code?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          id?: string | null;
-          resources?: Json | null;
           template_code?: string | null;
           updated_at?: string | null;
         };
@@ -1064,6 +1023,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      solo_review_criteria_backup_20261202: {
+        Row: {
+          id: string | null;
+          peer_review_criteria: Json | null;
+          review_instructions: string | null;
+          template_code: string | null;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string | null;
+          peer_review_criteria?: Json | null;
+          review_instructions?: string | null;
+          template_code?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          id?: string | null;
+          peer_review_criteria?: Json | null;
+          review_instructions?: string | null;
+          template_code?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [];
+      };
       submitted_at_backfill_20261029: {
         Row: {
           id: string;
@@ -1110,7 +1094,7 @@ export type Database = {
       support_tickets: {
         Row: {
           admin_note: string | null;
-          attachments: Json;
+          attachments: NonNullable<Json>;
           category: string;
           created_at: string;
           description: string;
@@ -1126,7 +1110,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           admin_note?: string | null;
-          attachments?: Json;
+          attachments?: NonNullable<Json>;
           category: string;
           created_at?: string;
           description: string;
@@ -1141,7 +1125,7 @@ export type Database = {
         };
         Update: {
           admin_note?: string | null;
-          attachments?: Json;
+          attachments?: NonNullable<Json>;
           category?: string;
           created_at?: string;
           description?: string;
@@ -1333,10 +1317,40 @@ export type Database = {
           },
         ];
       };
+      task_review_secrets: {
+        Row: {
+          peer_review_criteria: NonNullable<Json>;
+          review_instructions: string | null;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          peer_review_criteria?: NonNullable<Json>;
+          review_instructions?: string | null;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          peer_review_criteria?: NonNullable<Json>;
+          review_instructions?: string | null;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_review_secrets_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: true;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       task_submission_drafts: {
         Row: {
           created_at: string;
-          draft: Json;
+          draft: NonNullable<Json>;
           progress_id: string;
           updated_at: string;
           user_id: string;
@@ -1344,14 +1358,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          draft: Json;
+          draft: NonNullable<Json>;
           progress_id: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           created_at?: string;
-          draft?: Json;
+          draft?: NonNullable<Json>;
           progress_id?: string;
           updated_at?: string;
           user_id?: string;
@@ -2518,7 +2532,7 @@ export type Database = {
           cost_usd: number | null;
           created_at: string;
           criteria_results: Json | null;
-          criteria_snapshot: Json;
+          criteria_snapshot: NonNullable<Json>;
           decided_by: string | null;
           decision: boolean | null;
           error: string | null;
@@ -2537,7 +2551,7 @@ export type Database = {
           stage: string | null;
           started_at: string | null;
           status: string;
-          submission_snapshot: Json;
+          submission_snapshot: NonNullable<Json>;
           task_id: string;
           updated_at: string;
           user_id: string;
@@ -3431,6 +3445,19 @@ export type Database = {
           weekly_report_submitted: boolean;
         }[];
       };
+      get_dashboard_action_items_backup_v2: {
+        Args: { p_user_id: string };
+        Returns: {
+          leaderboard_rank: number;
+          leaderboard_total_users: number;
+          leaderboard_xp_change: number;
+          pending_reviews_count: number;
+          pending_tasks_count: number;
+          total_points: number;
+          total_xp: number;
+          weekly_report_submitted: boolean;
+        }[];
+      };
       get_dashboard_overview: {
         Args: { p_user_id: string };
         Returns: {
@@ -3444,6 +3471,22 @@ export type Database = {
         }[];
       };
       get_dashboard_overview_v2: {
+        Args: { p_user_id: string };
+        Returns: {
+          completed_achievements: number;
+          completed_tasks: number;
+          my_journey_credits: number;
+          my_journey_xp: number;
+          team_points: number;
+          team_xp: number;
+          teams_data: Json;
+          total_achievements: number;
+          total_points: number;
+          total_tasks: number;
+          total_xp: number;
+        }[];
+      };
+      get_dashboard_overview_v2_backup_v1: {
         Args: { p_user_id: string };
         Returns: {
           completed_achievements: number;
@@ -4330,6 +4373,24 @@ export type Database = {
           title: string;
         }[];
       };
+      get_user_individual_tasks_backup_v1: {
+        Args: { p_user_id: string };
+        Returns: {
+          base_points_reward: number;
+          base_xp_reward: number;
+          category: Database["public"]["Enums"]["task_category_type"];
+          completed_at: string;
+          created_at: string;
+          description: string;
+          difficulty_level: number;
+          progress_id: string;
+          started_at: string;
+          status: Database["public"]["Enums"]["task_status_type"];
+          submission_data: Json;
+          task_id: string;
+          title: string;
+        }[];
+      };
       get_user_pending_tasks: {
         Args: { p_limit?: number; p_user_id: string };
         Returns: {
@@ -4415,6 +4476,24 @@ export type Database = {
         }[];
       };
       get_user_tasks_with_feedback: {
+        Args: { p_user_id: string };
+        Returns: {
+          assigned_at: string;
+          base_points_reward: number;
+          base_xp_reward: number;
+          completed_at: string;
+          description: string;
+          difficulty_level: number;
+          peer_review_feedback: string;
+          progress_id: string;
+          reviewer_avatar_url: string;
+          reviewer_name: string;
+          status: Database["public"]["Enums"]["task_status_type"];
+          team_name: string;
+          title: string;
+        }[];
+      };
+      get_user_tasks_with_feedback_backup_v1: {
         Args: { p_user_id: string };
         Returns: {
           assigned_at: string;
@@ -5492,6 +5571,10 @@ export type Database = {
         Returns: Json;
       };
       submit_individual_task_v1_backup_v1: {
+        Args: { p_progress_id: string; p_submission_data: Json };
+        Returns: Json;
+      };
+      submit_individual_task_v1_backup_v2: {
         Args: { p_progress_id: string; p_submission_data: Json };
         Returns: Json;
       };

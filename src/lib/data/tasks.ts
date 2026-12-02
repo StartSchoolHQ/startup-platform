@@ -435,5 +435,22 @@ export async function getTaskForEdit(taskId: string) {
     throw error;
   }
 
-  return data;
+  // Solo tasks keep their review criteria and instructions in
+  // task_review_secrets (admin-readable only) so students cannot read the AI
+  // reviewer's checklist; the columns on `tasks` are blank for them.
+  const { data: secret, error: secretError } = await supabase
+    .from("task_review_secrets")
+    .select("peer_review_criteria, review_instructions")
+    .eq("task_id", taskId)
+    .maybeSingle();
+  if (secretError) {
+    throw secretError;
+  }
+  if (!secret) return data;
+
+  return {
+    ...data,
+    peer_review_criteria: secret.peer_review_criteria,
+    review_instructions: secret.review_instructions,
+  };
 }

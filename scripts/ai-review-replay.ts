@@ -86,7 +86,7 @@ async function main() {
   const limit = Number(arg("limit", "40"));
   const fresh = flag("fresh-criteria");
 
-  const select = `id, user_id, created_at, status, decision, confidence, criteria_results, feedback, submission_snapshot, criteria_snapshot, tasks!inner(template_code, title, description, detailed_instructions, deliverables, peer_review_criteria, review_instructions, is_recurring)`;
+  const select = `id, task_id, user_id, created_at, status, decision, confidence, criteria_results, feedback, submission_snapshot, criteria_snapshot, tasks!inner(template_code, title, description, detailed_instructions, deliverables, peer_review_criteria, review_instructions, is_recurring)`;
   let query = admin
     .from("ai_task_reviews")
     .select(select)
@@ -111,14 +111,32 @@ async function main() {
     })
     .slice(0, limit);
 
+  // Solo tasks keep their live criteria in task_review_secrets; the columns
+  // on `tasks` are blank for them.
+  const secrets = new Map<
+    string,
+    { peer_review_criteria: unknown; review_instructions: string | null }
+  >();
+  if (fresh && rows.length) {
+    const { data: secretRows, error: secretError } = await admin
+      .from("task_review_secrets")
+      .select("task_id, peer_review_criteria, review_instructions")
+      .in("task_id", [...new Set(rows.map((r) => r.task_id))]);
+    if (secretError) throw new Error(secretError.message);
+    for (const s of secretRows ?? []) secrets.set(s.task_id, s);
+  }
+
   console.log(
-    `${rows.length} rows · model ${settings.model} · criteria ${fresh ? "FRESH (tasks table)" : "snapshot"}`
+    `${rows.length} rows · model ${settings.model} · criteria ${fresh ? "FRESH (live)" : "snapshot"}`
   );
   const results: Array<Record<string, unknown>> = [];
   let cost = 0;
 
   for (const [i, r] of rows.entries()) {
-    const t = r.tasks as unknown as TaskFields;
+    const t: TaskFields = {
+      ...(r.tasks as unknown as TaskFields),
+      ...(secrets.get(r.task_id) ?? {}),
+    };
     const snapshotCriteria = r.criteria_snapshot as unknown as CriteriaSnapshot;
     const criteria: CriteriaSnapshot = fresh
       ? {

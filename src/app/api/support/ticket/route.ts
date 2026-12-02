@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
         category: ticket.category,
         title: ticket.title,
         description: ticket.description,
-        attachments: uploaded as unknown as Json,
+        attachments: uploaded as unknown as NonNullable<Json>,
       });
     if (insertError) {
       console.error("Ticket insert failed:", insertError);
