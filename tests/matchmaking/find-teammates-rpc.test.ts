@@ -280,6 +280,37 @@ describe("match run writers", () => {
     expect(p.matches.map((m) => m.person.id)).toEqual([ids.c]);
   });
 
+  it("a late finish or fail leaves a closed run alone", async () => {
+    const finish = await admin.rpc("teammate_match_finish_v1", {
+      p_user_id: ids.a,
+      p_signature: "late",
+      p_matches: [],
+      p_meta: { model: "late-model" },
+    });
+    expect(finish.error).toBeNull();
+    const fail = await admin.rpc("teammate_match_fail_v1", {
+      p_user_id: ids.a,
+      p_error: "late",
+    });
+    expect(fail.error).toBeNull();
+
+    const { data: run } = await admin
+      .from("teammate_match_runs")
+      .select("status, error, model")
+      .eq("user_id", ids.a)
+      .single();
+    expect(run).toEqual({
+      status: "failed",
+      error: "boom",
+      model: "test-model",
+    });
+    const { data: stored } = await admin
+      .from("teammate_matches")
+      .select("candidate_id")
+      .eq("user_id", ids.a);
+    expect(stored).toHaveLength(2);
+  });
+
   it("a card cannot claim version 2 without hours and work place", async () => {
     const { error } = await asB
       .from("founder_profiles")
@@ -315,7 +346,7 @@ describe("match run writers", () => {
     const capped = await admin.rpc("teammate_match_begin_v1", {
       p_user_id: ids.a,
     });
-    expect((capped.data as { status: string }).status).toBe("fresh");
+    expect((capped.data as { status: string }).status).toBe("capped");
 
     // A new day starts the count again.
     await admin

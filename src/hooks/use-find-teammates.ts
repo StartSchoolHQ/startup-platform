@@ -12,6 +12,8 @@ export const findTeammatesKey = (userId: string | undefined) =>
 
 const REFRESH_FALLBACK =
   "We couldn't work out your matches. Try again in a minute.";
+const CAPPED_MESSAGE =
+  "Matches were recomputed 20 times today, which is the daily limit. Try again tomorrow.";
 
 /**
  * The Find teammates page in one read (`get_find_teammates_v1`) plus the
@@ -38,17 +40,26 @@ export function useFindTeammates(enabled: boolean) {
       q.state.data?.run.status === "running" ? 4_000 : false,
   });
 
-  const refresh = useMutation({
-    mutationFn: async (): Promise<void> => {
+  // `manual`: the student pressed Try again (the per-visit call is silent).
+  const refresh = useMutation<
+    string | undefined,
+    Error,
+    { manual: boolean } | void
+  >({
+    mutationFn: async () => {
       const res = await fetch("/api/matchmaking/refresh", { method: "POST" });
-      if (res.ok) return;
       const body = (await res.json().catch(() => null)) as {
+        status?: string;
         error?: string;
       } | null;
+      if (res.ok) return body?.status;
       throw new Error(body?.error ?? REFRESH_FALLBACK);
     },
     retry: 0,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSuccess: (status, vars) => {
+      if (status === "capped" && vars?.manual) toast.info(CAPPED_MESSAGE);
+      return queryClient.invalidateQueries({ queryKey: key });
+    },
     onError: (error) => {
       toast.error(error.message);
       queryClient.invalidateQueries({ queryKey: key });

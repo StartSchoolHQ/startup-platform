@@ -53,8 +53,11 @@ On page visit, not on a schedule:
 
 Matches are recomputed when there is no run yet, when the reader's own card
 changed after the last run, or when the pool changed and the last run is over
-an hour old. At most 20 runs per student per day. A run that never reports
-back reads as failed after 2 minutes.
+an hour old. At most 20 runs per student per day; past that the route answers
+`capped`, stored matches keep showing, and Try again says to come back
+tomorrow. A run that never reports back reads as failed after 2 minutes.
+`teammate_match_finish_v1` and `_fail_v1` only act on a run that is still
+`running`, so a late answer cannot overwrite a run that already closed.
 
 Cost, measured on real cards 2026-12-01: about 10k input tokens and $0.04 per
 run with a pool of 62.
@@ -79,8 +82,9 @@ npm run matchmaking:dry-run -- --email <student email> [--top 5] [--model gpt-5.
 ## Database objects
 
 Migrations `find_teammates_v1`, `find_teammates_v1_1_hardening`,
-`find_teammates_v1_2_daily_cap` (files `20261201123918_*`, `20261201124347_*`,
-`20261201125317_*`).
+`find_teammates_v1_2_daily_cap`, `find_teammates_v1_3_admin_test_pool`,
+`find_teammates_v1_4_run_guards` (files `20261201123918_*`, `20261201124347_*`,
+`20261201125317_*`, `20261201145531_*`, `20261202155010_*`).
 
 - Tables `teammate_matches`, `teammate_match_runs`: RLS on, no policies, no
   anon/authenticated privileges.

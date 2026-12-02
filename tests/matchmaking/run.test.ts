@@ -130,7 +130,13 @@ describe("refreshMatches", () => {
     expect(calls.some((c) => c.fn === "teammate_match_fail_v1")).toBe(false);
   });
 
-  it.each(["in_progress", "fresh", "closed", "card_not_ready"] as const)(
+  it.each([
+    "in_progress",
+    "fresh",
+    "capped",
+    "closed",
+    "card_not_ready",
+  ] as const)(
     "passes %s straight through without a model call",
     async (status) => {
       const { db, calls } = fakeDb({ status });

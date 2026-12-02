@@ -26,8 +26,9 @@ const REASONING_EFFORT = "low" as const;
  */
 const CALL_OPTIONS = { timeout: 40_000, maxRetries: 0 } as const;
 
+/** `capped`: the daily run limit stopped a recompute that was due. */
 export type RefreshOutcome =
-  "done" | "in_progress" | "fresh" | "closed" | "card_not_ready";
+  "done" | "in_progress" | "fresh" | "capped" | "closed" | "card_not_ready";
 
 interface BeginPayload {
   status: RefreshOutcome | "started";

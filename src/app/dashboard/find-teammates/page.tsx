@@ -100,7 +100,7 @@ export default function FindTeammatesPage() {
         data={data}
         computing={computing}
         failed={failed}
-        onRetry={() => refresh.mutate()}
+        onRetry={() => refresh.mutate({ manual: true })}
       />
       <PeopleList people={data.people} />
     </div>
