@@ -27,6 +27,8 @@ interface TasksTableProps {
   isTeamMember?: boolean;
   teamMembers?: TeamMemberOption[];
   currentUserId?: string;
+  /** Row whose start request is in flight; every Start is disabled meanwhile. */
+  startingTaskId?: string | null;
   onAssignTask?: (taskId: string, userId: string) => void;
   onStartTask?: (taskId: string) => void;
   /**
@@ -49,6 +51,7 @@ export function TasksTable({
   isTeamMember = false,
   teamMembers = [],
   currentUserId,
+  startingTaskId,
   onAssignTask,
   onStartTask,
   teamSize = 1,
@@ -92,6 +95,7 @@ export function TasksTable({
               teamMembers={teamMembers}
               teamSize={teamSize}
               currentUserId={currentUserId}
+              startingTaskId={startingTaskId}
               onAssignTask={onAssignTask}
               onStartTask={onStartTask}
               onPreview={setPreviewTask}
@@ -188,6 +192,7 @@ export function TasksTable({
                           task={task}
                           isTeamMember={isTeamMember}
                           currentUserId={currentUserId}
+                          startingTaskId={startingTaskId}
                           onStartTask={onStartTask}
                           onPreview={setPreviewTask}
                           onOpen={(id) =>

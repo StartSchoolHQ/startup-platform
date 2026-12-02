@@ -81,8 +81,10 @@ export default function IndividualTaskDetailPage() {
   const invalidateJourneyCaches = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     queryClient.invalidateQueries({ queryKey: ["myJourney"] });
-    queryClient.invalidateQueries({ queryKey: ["my-journey-overview"] });
     queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    // An approval pays XP: the balance lives on the cached user profile.
+    queryClient.invalidateQueries({ queryKey: ["user", "profile"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
   }, [queryClient]);
 
   const handleReviewFinished = useCallback(

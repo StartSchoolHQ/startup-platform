@@ -102,7 +102,10 @@ export function PersonCard({
       <Collapsible className="mt-3">
         <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm">
           <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
-          Show full card
+          <span className="group-data-[state=open]:hidden">Show full card</span>
+          <span className="hidden group-data-[state=open]:inline">
+            Hide full card
+          </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
           <dl className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2">

@@ -83,6 +83,10 @@ function getNotificationIcon(type: string): string {
       return "check-circle";
     case "invitation":
       return "users";
+    case "achievement":
+      return "trophy";
+    case "task_assigned":
+      return "user-plus";
     default:
       return "bell";
   }
@@ -107,18 +111,16 @@ export async function getNotifications(
     return [];
   }
 
-  return (notifications ?? []).map(
-    (notif): UnifiedNotification => ({
-      id: notif.id,
-      type: notif.type,
-      title: notif.title,
-      message: notif.message,
-      data: notif.data as NotificationData | null,
-      read_at: notif.read_at,
-      created_at: notif.created_at,
-      icon: getNotificationIcon(notif.type),
-    })
-  );
+  return (notifications ?? []).map((notif): UnifiedNotification => ({
+    id: notif.id,
+    type: notif.type,
+    title: notif.title,
+    message: notif.message,
+    data: notif.data as NotificationData | null,
+    read_at: notif.read_at,
+    created_at: notif.created_at,
+    icon: getNotificationIcon(notif.type),
+  }));
 }
 
 // Count unread notifications without fetching the rows

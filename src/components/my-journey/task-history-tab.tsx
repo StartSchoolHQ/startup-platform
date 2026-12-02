@@ -63,11 +63,6 @@ function HistoryItem({ entry }: { entry: HistoryEntry }) {
             variant="my_journey"
           />
         )}
-        {entry.points != null && entry.points > 0 && (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            +{entry.points}
-          </span>
-        )}
       </div>
 
       {entry.description ? (

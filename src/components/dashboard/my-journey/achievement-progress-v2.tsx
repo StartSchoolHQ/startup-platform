@@ -85,7 +85,9 @@ export function AchievementProgressV2({
 }) {
   if (achievements.length === 0) return null;
 
-  const unlocked = achievements.filter((a) => a.status === "completed").length;
+  // "Recurring Tasks" has no countable tasks and is never completed.
+  const countable = achievements.filter((a) => a.total_tasks > 0);
+  const done = countable.filter((a) => a.status === "completed").length;
   const activeIndex = achievements.findIndex((a) => a.status !== "completed");
 
   return (
@@ -94,7 +96,7 @@ export function AchievementProgressV2({
         <SectionLabel
           icon={Trophy}
           title="Achievement progress"
-          aside={`${unlocked} of ${achievements.length} unlocked`}
+          aside={`${done} of ${countable.length} completed`}
         />
 
         <ol className="grid grid-cols-2 gap-x-2 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
@@ -142,7 +144,7 @@ export function AchievementProgressV2({
                     </p>
                     <p className="text-muted-foreground mt-0.5 text-[11px] tabular-nums">
                       {completed
-                        ? "Unlocked"
+                        ? "Completed"
                         : `${achievement.completed_tasks}/${achievement.total_tasks} tasks`}
                     </p>
                   </div>

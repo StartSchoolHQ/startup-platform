@@ -153,6 +153,27 @@ export function SuggestTaskForm() {
           <FieldError message={errors.description} />
         </div>
 
+        {phases.isError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-400"
+          >
+            <span>
+              The phase list didn&apos;t load, so the suggestion can&apos;t be
+              sent yet.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => phases.refetch()}
+              disabled={phases.isFetching}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-3 border-t pt-5">
           <Button type="submit" disabled={busy || phases.isError}>
             <Send className="h-4 w-4" />

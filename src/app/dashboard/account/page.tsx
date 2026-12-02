@@ -11,7 +11,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 interface UserProfile {
@@ -30,6 +30,7 @@ export default function AccountPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const profileQuery = useQuery({
     queryKey: ["account", "profile"],
@@ -146,6 +147,8 @@ export default function AccountPage() {
 
       toast.success("Profile saved");
       setAvatarFile(null);
+      // The sidebar and page headers read the shared profile, not this page.
+      queryClient.invalidateQueries({ queryKey: ["user", "profile"] });
       await loadUserProfile();
     } catch (error) {
       console.error("Error updating profile:", error);

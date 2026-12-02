@@ -162,7 +162,10 @@ export default function MyJourneyPage() {
   );
 
   const statsCards: StatsCard[] = useMemo(() => {
-    const completedAchievements = achievements.filter(
+    // "Recurring Tasks" has no countable tasks and is never awarded, so it
+    // stays out of both sides of the count.
+    const countable = achievements.filter((a) => a.total_tasks > 0);
+    const completedAchievements = countable.filter(
       (a) => a.status === "completed"
     ).length;
 
@@ -176,7 +179,7 @@ export default function MyJourneyPage() {
       },
       {
         title: "Achievements",
-        value: `${completedAchievements}/${achievements.length}`,
+        value: `${completedAchievements}/${countable.length}`,
         subtitle: `${completedAchievements} completed`,
         icon: Trophy,
         iconColor: "text-primary",
@@ -305,7 +308,13 @@ export default function MyJourneyPage() {
               // Solo tasks are always the student's own to start.
               isTeamMember
               currentUserId={user.id}
-              onStartTask={(rowId) => startTaskMutation.mutate(rowId)}
+              startingTaskId={
+                startTaskMutation.isPending ? startTaskMutation.variables : null
+              }
+              onStartTask={(rowId) => {
+                if (!startTaskMutation.isPending)
+                  startTaskMutation.mutate(rowId);
+              }}
             />
           )}
         </div>

@@ -25,8 +25,6 @@ export async function uploadTaskFiles(
     throw new Error("User not authenticated");
   }
 
-  console.log("Uploading files for user:", user.id, "taskId:", taskId);
-
   for (const file of files) {
     try {
       // Create unique filename with timestamp
@@ -36,8 +34,6 @@ export async function uploadTaskFiles(
         "_"
       )}`;
       const filePath = `task-submissions/${taskId}/${userId}/${filename}`;
-
-      console.log("Uploading file to path:", filePath);
 
       // Upload file to Supabase Storage
       const { error } = await supabase.storage

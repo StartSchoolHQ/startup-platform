@@ -11,8 +11,10 @@ import {
   UserX,
   Users,
   CalendarClock,
-  Mail,
   Trophy,
+  AlertTriangle,
+  UserPlus,
+  type LucideIcon,
   X,
   Check,
   Loader2,
@@ -32,6 +34,22 @@ import { useAppContext } from "@/contexts/app-context";
 import type { UnifiedNotification } from "@/lib/notifications";
 import { formatDistanceToNow } from "date-fns";
 
+const NOTIFICATION_ICONS: Record<string, { Icon: LucideIcon; color: string }> =
+  {
+    "check-circle": { Icon: CheckCircle, color: "text-green-500" },
+    "user-check": { Icon: UserCheck, color: "text-green-500" },
+    "x-circle": { Icon: XCircle, color: "text-red-500" },
+    "user-x": { Icon: UserX, color: "text-red-500" },
+    "users-x": { Icon: Users, color: "text-red-500" },
+    "refresh-cw": { Icon: RefreshCw, color: "text-primary" },
+    users: { Icon: Users, color: "text-primary" },
+    "calendar-clock": { Icon: CalendarClock, color: "text-primary" },
+    "user-plus": { Icon: UserPlus, color: "text-primary" },
+    trophy: { Icon: Trophy, color: "text-amber-500" },
+    "alert-triangle": { Icon: AlertTriangle, color: "text-amber-500" },
+    bell: { Icon: Bell, color: "text-muted-foreground" },
+  };
+
 export function NotificationCenter() {
   const router = useRouter();
   const { user: appUser } = useAppContext();
@@ -44,72 +62,9 @@ export function NotificationCenter() {
   } = useNotifications(appUser?.id);
   const [isOpen, setIsOpen] = useState(false);
 
-  // Get notification icon based on type
-  const getNotificationIcon = (notification: UnifiedNotification) => {
-    const notificationIcon = notification.icon;
-    const type = notification.type;
-
-    // Use type-based icons if no explicit icon
-    if (!notificationIcon && type) {
-      switch (type) {
-        case "invitation_accepted":
-        case "peer_review_approved":
-          return { Icon: CheckCircle, color: "text-green-500" };
-        case "invitation_declined":
-        case "peer_review_rejected":
-          return { Icon: XCircle, color: "text-red-500" };
-        case "peer_review_resubmission":
-          return { Icon: RefreshCw, color: "text-primary" };
-        case "invitation":
-          return { Icon: Mail, color: "text-primary" };
-        case "achievement":
-          return { Icon: Trophy, color: "text-amber-500" };
-        case "invitations_auto_declined":
-          return { Icon: Users, color: "text-orange-500" };
-        case "task_assigned":
-          return { Icon: UserCheck, color: "text-primary" };
-        default:
-          return { Icon: Bell, color: "text-muted-foreground" };
-      }
-    }
-
-    // Icon-based mapping (existing logic)
-    const IconComponent =
-      notificationIcon === "check-circle"
-        ? CheckCircle
-        : notificationIcon === "x-circle"
-          ? XCircle
-          : notificationIcon === "refresh-cw"
-            ? RefreshCw
-            : notificationIcon === "user-check"
-              ? UserCheck
-              : notificationIcon === "user-x"
-                ? UserX
-                : notificationIcon === "users"
-                  ? Users
-                  : notificationIcon === "users-x"
-                    ? Users
-                    : notificationIcon === "calendar-clock"
-                      ? CalendarClock
-                      : notificationIcon === "bell"
-                        ? Bell
-                        : Bell;
-
-    const iconColor =
-      notificationIcon === "check-circle" || notificationIcon === "user-check"
-        ? "text-green-500"
-        : notificationIcon === "x-circle" ||
-            notificationIcon === "user-x" ||
-            notificationIcon === "users-x"
-          ? "text-red-500"
-          : notificationIcon === "refresh-cw" ||
-              notificationIcon === "users" ||
-              notificationIcon === "calendar-clock"
-            ? "text-primary"
-            : "text-muted-foreground";
-
-    return { Icon: IconComponent, color: iconColor };
-  };
+  // `icon` is always set by getNotifications (from the type), so one map.
+  const getNotificationIcon = (notification: UnifiedNotification) =>
+    NOTIFICATION_ICONS[notification.icon ?? "bell"] ?? NOTIFICATION_ICONS.bell;
 
   const handleNotificationClick = async (notification: UnifiedNotification) => {
     // Mark as seen and remove from list
@@ -388,6 +343,7 @@ export function NotificationCenter() {
             size="icon"
             className="h-6 w-6"
             onClick={() => setIsOpen(false)}
+            aria-label="Close notifications"
           >
             <X className="h-4 w-4" />
           </Button>

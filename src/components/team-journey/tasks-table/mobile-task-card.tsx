@@ -23,6 +23,8 @@ interface MobileTaskCardProps {
   /** Active members; above one, each reward also shows a member's share. */
   teamSize?: number;
   currentUserId?: string;
+  /** Row whose start request is in flight; every Start is disabled meanwhile. */
+  startingTaskId?: string | null;
   onAssignTask?: (taskId: string, userId: string) => void;
   onStartTask?: (taskId: string) => void;
   onPreview: (task: TaskTableItem) => void;
@@ -42,6 +44,7 @@ export function MobileTaskCard({
   teamMembers,
   teamSize = 1,
   currentUserId,
+  startingTaskId,
   onAssignTask,
   onStartTask,
   onPreview,
@@ -89,30 +92,31 @@ export function MobileTaskCard({
         )}
       </div>
 
-      {coolingDown && !task.phaseLocked ? (
-        <TaskCooldownStatus task={task} />
-      ) : (
-        <div className="flex items-center justify-between gap-3">
-          {task.phaseLocked ? (
-            <PhaseLockedBadge />
-          ) : (
-            <StatusBadge
-              status={toBadgeStatus(task.status)}
-              variant={badgeVariant}
-            />
-          )}
-          <div className="flex items-center gap-2 [&>button]:h-9 [&>button:last-child]:min-w-24">
-            <TaskRowActions
-              task={task}
-              isTeamMember={isTeamMember}
-              currentUserId={currentUserId}
-              onStartTask={onStartTask}
-              onPreview={onPreview}
-              onOpen={onOpen}
-            />
-          </div>
+      {/* Status left, actions right, as in the desktop row: a recurring task
+          keeps Start again / Open while it shows its cooldown. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {task.phaseLocked ? (
+          <PhaseLockedBadge />
+        ) : coolingDown ? (
+          <TaskCooldownStatus task={task} />
+        ) : (
+          <StatusBadge
+            status={toBadgeStatus(task.status)}
+            variant={badgeVariant}
+          />
+        )}
+        <div className="flex items-center gap-2 [&>button]:h-9 [&>button:last-child]:min-w-24">
+          <TaskRowActions
+            task={task}
+            isTeamMember={isTeamMember}
+            currentUserId={currentUserId}
+            startingTaskId={startingTaskId}
+            onStartTask={onStartTask}
+            onPreview={onPreview}
+            onOpen={onOpen}
+          />
         </div>
-      )}
+      </div>
     </div>
   );
 }

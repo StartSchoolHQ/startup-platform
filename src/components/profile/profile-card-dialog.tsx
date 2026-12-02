@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +27,11 @@ interface Props {
  * user id is at hand (team pages, peer review) — just control `userId`.
  */
 export function ProfileCardDialog({ userId, onClose }: Props) {
-  const { data: card, isLoading, isError } = useProfileCard(userId);
+  // Keep showing the last student while the dialog animates out; without
+  // this the closing frame falls through to "Profile not available".
+  const [shownId, setShownId] = useState(userId);
+  if (userId && userId !== shownId) setShownId(userId);
+  const { data: card, isLoading, isError } = useProfileCard(shownId);
 
   return (
     <Dialog open={!!userId} onOpenChange={(open) => !open && onClose()}>

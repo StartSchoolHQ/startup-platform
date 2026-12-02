@@ -19,6 +19,8 @@ interface RowActionsProps {
   task: TaskTableItem;
   isTeamMember: boolean;
   currentUserId?: string;
+  /** Row whose start request is in flight; every Start is disabled meanwhile. */
+  startingTaskId?: string | null;
   onStartTask?: (taskId: string) => void;
   onPreview: (task: TaskTableItem) => void;
   onOpen: (taskId: string) => void;
@@ -50,13 +52,23 @@ function PreviewButton({ onClick }: { onClick: () => void }) {
 function StartButton({
   label,
   onClick,
+  starting,
+  disabled,
 }: {
   label: string;
   onClick: () => void;
+  /** This row is being started. */
+  starting: boolean;
+  /** Some row is being started; one start at a time. */
+  disabled: boolean;
 }) {
   return (
-    <Button size="sm" className="h-8" onClick={onClick}>
-      <Play className="h-3.5 w-3.5" />
+    <Button size="sm" className="h-8" onClick={onClick} disabled={disabled}>
+      {starting ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <Play className="h-3.5 w-3.5" />
+      )}
       {label}
     </Button>
   );
@@ -99,10 +111,15 @@ export function TaskRowActions({
   task,
   isTeamMember,
   currentUserId,
+  startingTaskId,
   onStartTask,
   onPreview,
   onOpen,
 }: RowActionsProps) {
+  const startState = {
+    starting: startingTaskId === task.id,
+    disabled: startingTaskId != null,
+  };
   // Locked phase (My Journey gate): preview stays, Start is visibly disabled.
   if (task.phaseLocked) {
     return (
@@ -147,7 +164,11 @@ export function TaskRowActions({
     return (
       <>
         <PreviewButton onClick={() => onPreview(task)} />
-        <StartButton label="Start" onClick={() => onStartTask?.(task.id)} />
+        <StartButton
+          label="Start"
+          onClick={() => onStartTask?.(task.id)}
+          {...startState}
+        />
       </>
     );
   }
@@ -160,6 +181,7 @@ export function TaskRowActions({
           <StartButton
             label="Start again"
             onClick={() => onStartTask?.(task.id)}
+            {...startState}
           />
         )}
         <OpenButton task={task} onOpen={onOpen} />
@@ -195,7 +217,11 @@ export function TaskRowActions({
     return (
       <>
         <PreviewButton onClick={() => onPreview(task)} />
-        <StartButton label="Start" onClick={() => onStartTask!(task.id)} />
+        <StartButton
+          label="Start"
+          onClick={() => onStartTask!(task.id)}
+          {...startState}
+        />
       </>
     );
   }
