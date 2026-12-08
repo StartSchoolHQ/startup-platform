@@ -16,7 +16,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Use"
-      effectiveDate="2026-09-14"
+      effectiveDate="2026-12-08"
       intro="These terms apply to the StartSchool Platform, operated by Tech Education Foundation. By signing in you agree to them."
     >
       <LegalSection id="who" title="1. Who can use the platform">
@@ -54,10 +54,10 @@ export default function TermsPage() {
       <LegalSection id="content" title="4. Your content">
         <p>
           You keep ownership of what you submit. You give us permission to store
-          it, show it to your team, mentors and staff, review it (including with
-          automated tools) and use it to run the programme, for example to award
-          progress and prepare diplomas. We do not use your content for
-          advertising.
+          it, show it to your team, mentors, staff and the participants who
+          peer-review it, review it (including with automated tools) and use it
+          to run the programme, for example to award progress and prepare
+          diplomas. We do not use your content for advertising.
         </p>
       </LegalSection>
 
