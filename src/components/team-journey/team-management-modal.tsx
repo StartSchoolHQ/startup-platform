@@ -730,7 +730,10 @@ export function TeamManagementModal({
                 <h3 className="text-lg font-semibold">Invite New Members</h3>
               </div>
 
-              <PendingTeamInvitations teamId={team.id} />
+              <PendingTeamInvitations
+                teamId={team.id}
+                onCancelled={() => loadAllAvailableUsers(searchTerm)}
+              />
 
               {/* Search Bar */}
               <div className="relative">
@@ -918,7 +921,12 @@ export function TeamManagementModal({
                     </div>
                     <Input
                       id="teamWebsite"
-                      type="url"
+                      // Not type="url": the browser then refuses "example.com"
+                      // and silently blocks the whole form. The header link
+                      // adds the scheme when it renders.
+                      type="text"
+                      inputMode="url"
+                      autoComplete="url"
                       value={editFormData.website}
                       onChange={(e) =>
                         setEditFormData((prev) => ({

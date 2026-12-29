@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Team Points refunded per member once every strike of a team's week is
-// resolved. Was 0 from 2026-07-31 (penalties paused for Batch 2); back to
-// 100 on 2026-11-26 for Batch 3. Must match PENALTY_POINTS in the
-// weekly-strikes-automation edge function.
-const REFUND_POINTS = 100;
+// Once every strike of a team's week is resolved, each member gets back the
+// Team Points the weekly-strikes-automation edge function took from them for
+// that week (its PENALTY_POINTS at the time), read from the ledger.
 
 export async function POST(request: NextRequest) {
   try {
@@ -78,7 +76,6 @@ export async function POST(request: NextRequest) {
     let refundTriggered = false;
 
     if (
-      REFUND_POINTS > 0 &&
       strike.strike_type === "missed_weekly_report" &&
       strike.week_number &&
       strike.week_year
@@ -108,96 +105,69 @@ export async function POST(request: NextRequest) {
           strikeCounts?.filter((s) => s.status === "resolved").length || 0;
 
         if (total > 0 && total === resolved) {
-          // Get all active team members
-          const { data: members } = await supabaseAdmin
-            .from("team_members")
-            .select("user_id")
+          // Refund what was actually charged for this team and week, to the
+          // people who were charged. A strike that never cost anything (a
+          // week with penalties off, a strike added by hand) refunds nothing.
+          const { data: penalties } = await supabaseAdmin
+            .from("transactions")
+            .select("user_id, points_change")
             .eq("team_id", strike.team_id)
-            .is("left_at", null);
+            .eq("type", "weekly_report_penalty")
+            .eq("week_number", strike.week_number)
+            .eq("week_year", strike.week_year);
 
-          if (members?.length) {
-            // Insert a refund transaction first as a lock marker
-            // (if a concurrent request gets here, the duplicate check
-            // above will catch it on their next attempt)
-            const { error: firstTxError } = await supabaseAdmin
+          const charged = new Map<string, number>();
+          for (const p of penalties ?? []) {
+            if (!p.user_id) continue;
+            charged.set(
+              p.user_id,
+              (charged.get(p.user_id) ?? 0) - (p.points_change ?? 0)
+            );
+          }
+          const refunds = [...charged.entries()].filter(([, pts]) => pts > 0);
+
+          for (const [memberId, points] of refunds) {
+            // The first refund row doubles as the lock marker the duplicate
+            // check above looks for.
+            const { error: txError } = await supabaseAdmin
               .from("transactions")
               .insert({
-                user_id: members[0].user_id,
+                user_id: memberId,
                 team_id: strike.team_id,
                 type: "weekly_report_refund",
                 activity_type: "team",
-                points_change: REFUND_POINTS,
+                points_change: points,
                 xp_change: 0,
                 points_type: "team",
                 description: `Weekly report penalty refunded — all explanations accepted (Week ${strike.week_number}, ${strike.week_year})`,
                 week_number: strike.week_number,
                 week_year: strike.week_year,
               });
-
-            if (firstTxError) {
-              console.error("Failed to insert first refund tx:", firstTxError);
-            } else {
-              // Atomic points increment for first member
-              await supabaseAdmin.rpc("increment_user_points", {
-                p_user_id: members[0].user_id,
-                p_amount: REFUND_POINTS,
-              });
-
-              // Notification for first member
-              await supabaseAdmin.from("notifications").insert({
-                user_id: members[0].user_id,
-                type: "weekly_report_refund",
-                title: "Weekly Report Penalty Refunded",
-                message: `Your team's weekly report penalty of ${REFUND_POINTS} points has been refunded — all explanations were accepted.`,
-                data: {
-                  team_id: strike.team_id,
-                  week_number: strike.week_number,
-                  week_year: strike.week_year,
-                  points_refunded: REFUND_POINTS,
-                },
-              });
-
-              // Process remaining members
-              for (let i = 1; i < members.length; i++) {
-                const member = members[i];
-
-                // Atomic points increment
-                await supabaseAdmin.rpc("increment_user_points", {
-                  p_user_id: member.user_id,
-                  p_amount: REFUND_POINTS,
-                });
-
-                // Insert refund transaction
-                await supabaseAdmin.from("transactions").insert({
-                  user_id: member.user_id,
-                  team_id: strike.team_id,
-                  type: "weekly_report_refund",
-                  activity_type: "team",
-                  points_change: REFUND_POINTS,
-                  xp_change: 0,
-                  points_type: "team",
-                  description: `Weekly report penalty refunded — all explanations accepted (Week ${strike.week_number}, ${strike.week_year})`,
-                  week_number: strike.week_number,
-                  week_year: strike.week_year,
-                });
-
-                // Send notification
-                await supabaseAdmin.from("notifications").insert({
-                  user_id: member.user_id,
-                  type: "weekly_report_refund",
-                  title: "Weekly Report Penalty Refunded",
-                  message: `Your team's weekly report penalty of ${REFUND_POINTS} points has been refunded — all explanations were accepted.`,
-                  data: {
-                    team_id: strike.team_id,
-                    week_number: strike.week_number,
-                    week_year: strike.week_year,
-                    points_refunded: REFUND_POINTS,
-                  },
-                });
-              }
-
-              refundTriggered = true;
+            if (txError) {
+              console.error("Failed to insert refund tx:", txError);
+              if (!refundTriggered) break;
+              continue;
             }
+
+            await supabaseAdmin.rpc("increment_user_points", {
+              p_user_id: memberId,
+              p_amount: points,
+            });
+
+            await supabaseAdmin.from("notifications").insert({
+              user_id: memberId,
+              type: "weekly_report_refund",
+              title: "Weekly Report Penalty Refunded",
+              message: `Your team's weekly report penalty of ${points} points has been refunded — all explanations were accepted.`,
+              data: {
+                team_id: strike.team_id,
+                week_number: strike.week_number,
+                week_year: strike.week_year,
+                points_refunded: points,
+              },
+            });
+
+            refundTriggered = true;
           }
         }
       }

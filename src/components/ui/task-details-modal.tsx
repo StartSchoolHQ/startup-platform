@@ -21,6 +21,10 @@ import { CheckCircle, FileText, Link, Upload, X, XCircle } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { economyLabels, type Economy } from "@/lib/economy-labels";
+import {
+  parseReviewHistory,
+  ReviewHistoryList,
+} from "@/components/peer-review/review-history-list";
 
 // Common interfaces
 interface ExternalUrl {
@@ -89,6 +93,8 @@ interface TaskProgressData {
   reviewer?: BaseUser | null;
   reviewer_name?: string;
   reviewer_avatar_url?: string;
+  /** Raw task_progress.peer_review_history; shown to the reviewer as-is. */
+  peer_review_history?: unknown;
   tasks?: BaseTask | null;
   teams?: BaseTeam | null;
 }
@@ -600,8 +606,26 @@ export function TaskDetailsModal({
           {/* Submission Data */}
           <div className="bg-muted/50 rounded-lg p-4">
             <h3 className="mb-2 font-medium">Submission</h3>
-            {renderSubmissionDisplay(submission)}
+            {taskData.submission_data === undefined ? (
+              // Just accepted: the submission is readable only once the
+              // review is assigned, and is on its way.
+              <p className="text-muted-foreground text-sm">
+                Loading the submission…
+              </p>
+            ) : (
+              renderSubmissionDisplay(submission)
+            )}
           </div>
+
+          {/* Everything that happened in earlier rounds, feedback included */}
+          {parseReviewHistory(taskData.peer_review_history).length > 0 && (
+            <div className="bg-muted/50 rounded-lg p-4">
+              <h3 className="mb-3 font-medium">Review history</h3>
+              <ReviewHistoryList
+                history={parseReviewHistory(taskData.peer_review_history)}
+              />
+            </div>
+          )}
 
           {/* Peer Review Criteria */}
           <div className="bg-muted/50 rounded-lg p-4">

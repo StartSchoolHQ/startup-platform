@@ -92,6 +92,9 @@ export function TeamTaskReviewTab({
       (a, b) =>
         new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
+  // The latest decision is the main block above while the task is decided;
+  // in any other state every completed review is an earlier one.
+  const earlier = reviewed ? completed.slice(0, -1) : completed;
 
   return (
     <div className="space-y-4">
@@ -155,41 +158,45 @@ export function TeamTaskReviewTab({
                   {feedback}
                 </p>
               )}
-              {completed.length > 1 && (
-                <section className="space-y-2">
-                  <p className="text-muted-foreground text-xs font-medium">
-                    Earlier reviews
-                  </p>
-                  {completed.slice(0, -1).map((e, i) => (
-                    <div key={i} className="rounded-lg border p-3 text-sm">
-                      <div className="flex items-center gap-2">
-                        {e.decision === "approved" ? (
-                          <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <XCircle className="text-destructive h-4 w-4" />
-                        )}
-                        <span className="font-medium">
-                          {e.reviewer_name || "Reviewer"}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {formatDate(e.timestamp)}
-                        </span>
-                      </div>
-                      {e.feedback && (
-                        <p className="text-muted-foreground mt-1 whitespace-pre-wrap">
-                          {e.feedback}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </section>
-              )}
             </div>
-          ) : (
+          ) : earlier.length === 0 ? (
             <p className="text-muted-foreground -mt-2 text-sm">
               Nothing to review yet. Submit the task and a member of another
               team will look at it.
             </p>
+          ) : null}
+
+          {/* Every earlier round stays readable, whatever the status now:
+              while the task waits for its next review, and while it is
+              being reworked after a rejection. */}
+          {earlier.length > 0 && (
+            <section className="space-y-2">
+              <p className="text-muted-foreground text-xs font-medium">
+                Earlier reviews
+              </p>
+              {earlier.map((e, i) => (
+                <div key={i} className="rounded-lg border p-3 text-sm">
+                  <div className="flex items-center gap-2">
+                    {e.decision === "approved" ? (
+                      <CheckCircle2 className="h-4 w-4 text-green-600" />
+                    ) : (
+                      <XCircle className="text-destructive h-4 w-4" />
+                    )}
+                    <span className="font-medium">
+                      {e.reviewer_name || "Reviewer"}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {formatDate(e.timestamp)}
+                    </span>
+                  </div>
+                  {e.feedback && (
+                    <p className="text-muted-foreground mt-1 whitespace-pre-wrap">
+                      {e.feedback}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </section>
           )}
         </div>
       </Card>

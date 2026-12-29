@@ -237,6 +237,7 @@ export default function TeamDetailPage(props: {
         id="meetings"
         teamId={team.id}
         isTeamMember={d.isTeamMember}
+        isFounder={d.userRole === "founder"}
         meetingsCount={d.meetingsCount}
         onAdd={() => setModal("addMeeting")}
       />

@@ -88,11 +88,14 @@ interface DatabaseClientMeeting {
 interface ClientMeetingsTableProps {
   teamId: string;
   isTeamMember: boolean;
+  /** The founder may edit and delete any of the team's meetings. */
+  isFounder?: boolean;
 }
 
 export function ClientMeetingsTable({
   teamId,
   isTeamMember,
+  isFounder = false,
 }: ClientMeetingsTableProps) {
   const { user } = useAppContext();
   const queryClient = useQueryClient();
@@ -128,12 +131,20 @@ export function ClientMeetingsTable({
     mutationFn: async (meetingId: string) => {
       const supabase = createClient();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("client_meetings")
         .update({ deleted_at: new Date().toISOString() })
-        .eq("id", meetingId);
+        .eq("id", meetingId)
+        .select("id");
 
       if (error) throw error;
+      // RLS lets only the responsible person and the founder write: a
+      // refused update comes back as zero rows, not as an error.
+      if (!data?.length) {
+        throw new Error(
+          "Only the person responsible for the meeting or the founder can delete it."
+        );
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["clientMeetings"] });
@@ -143,7 +154,10 @@ export function ClientMeetingsTable({
     },
     onError: (error) => {
       console.error("Error deleting meeting:", error);
-      toast.error("Failed to delete meeting");
+      toast.error("Meeting not deleted", {
+        description:
+          error instanceof Error ? error.message : "Try again in a moment.",
+      });
     },
   });
 
@@ -647,26 +661,28 @@ export function ClientMeetingsTable({
                           >
                             View
                           </Button>
-                          {isTeamMember && (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-xs"
-                                onClick={() => handleEditClick(meeting)}
-                              >
-                                <Pencil className="h-3 w-3" />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground text-xs"
-                                onClick={() => handleDeleteClick(meeting)}
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            </>
-                          )}
+                          {isTeamMember &&
+                            (isFounder ||
+                              meeting.responsible_user_id === user?.id) && (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-xs"
+                                  onClick={() => handleEditClick(meeting)}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground text-xs"
+                                  onClick={() => handleDeleteClick(meeting)}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </>
+                            )}
                         </>
                       )}
                     </div>

@@ -109,6 +109,8 @@ export async function GET(
       `
       )
       .eq("team_id", teamId)
+      // Deleted meetings stay in the table with deleted_at set.
+      .is("deleted_at", null)
       .order("meeting_date", { ascending: false })
       .limit(20);
 

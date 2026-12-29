@@ -15,97 +15,21 @@ import { createClient } from "../supabase/client";
  * Users can only review tasks from teams they are NOT members of
  */
 export async function getAvailableTasksForReview(userId: string) {
+  if (!userId) return [];
   const supabase = createClient();
 
-  // Get the user's active team
-  const { data: userTeams, error: userTeamsError } = await supabase
-    .from("team_members")
-    .select("team_id")
-    .eq("user_id", userId)
-    .is("left_at", null);
-
-  if (userTeamsError) {
-    throw userTeamsError;
-  }
-
-  const userTeamIds = userTeams?.map((tm) => tm.team_id) || [];
-
-  if (userTeamIds.length > 1) {
-    console.warn(
-      `User ${userId} is in multiple teams: ${userTeamIds.join(
-        ", "
-      )}. This should be cleaned up.`
-    );
-  }
-
-  // Check if user is admin to determine confidential task access
-  const { data: userProfile, error: userError } = await supabase
-    .from("users")
-    .select("primary_role")
-    .eq("id", userId)
-    .single();
-
-  if (userError) {
-    throw userError;
-  }
-
-  const isAdmin = userProfile?.primary_role === "admin";
-
-  // Get tasks available for peer review (from teams user is NOT a member of)
-  let query = supabase
-    .from("task_progress" as never)
-    .select(
-      `
-      id,
-      task_id,
-      team_id,
-      assigned_to_user_id,
-      completed_at,
-      submission_data,
-      tasks(
-        id,
-        title,
-        description,
-        difficulty_level,
-        base_xp_reward,
-        base_points_reward,
-        category,
-        peer_review_criteria,
-        is_confidential
-      ),
-      teams!inner(
-        id,
-        name,
-        status
-      )
-    `
-    )
-    .eq("status", "pending_review")
-    .eq("context", "team")
-    // Rows left behind by archived teams are not reviewable (the accept RPC
-    // refuses them too).
-    .eq("teams.status", "active")
-    .is("reviewer_user_id", null);
-
-  // Filter out confidential tasks for non-admin users
-  if (!isAdmin) {
-    query = query.eq("tasks.is_confidential", false);
-  }
-
-  // Users can only review tasks from teams they are NOT members of
-  if (userTeamIds.length > 0) {
-    userTeamIds.forEach((teamId) => {
-      query = query.neq("team_id", teamId);
-    });
-  }
-
-  const { data, error } = await query;
+  // A team's submission is readable by the team, its reviewer and admins
+  // only, so the queue comes from a server function: who is waiting, for
+  // which task, for what reward. The submission itself arrives with the
+  // "accepted" query once the review is picked up.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any).rpc("get_review_queue_v1");
 
   if (error) {
     throw error;
   }
 
-  return data || [];
+  return Array.isArray(data) ? data : [];
 }
 
 /**
@@ -169,162 +93,22 @@ export async function getMySubmittedTasksForReview(userId: string) {
  * Shows BOTH approved AND rejected reviews immediately
  */
 export async function getCompletedPeerReviews(userId: string) {
+  if (!userId) return [];
   const supabase = createClient();
 
-  // Query all task_progress records that have this user in their peer_review_history
-  const { data: taskProgressData, error } = await supabase
-    .from("task_progress")
-    .select(
-      `
-      id,
-      task_id,
-      team_id,
-      assigned_to_user_id,
-      completed_at,
-      updated_at,
-      submission_data,
-      submission_notes,
-      status,
-      review_feedback,
-      peer_review_history,
-      tasks(
-        id,
-        title,
-        description,
-        difficulty_level,
-        base_xp_reward,
-        base_points_reward,
-        category
-      ),
-      teams(
-        id,
-        name
-      )
-    `
-    )
-    .eq("context", "team")
-    .not("peer_review_history", "is", null)
-    .order("updated_at", { ascending: false });
+  // One row per decision the caller made, newest first, with the task's
+  // whole review history. Built on the server: the browser used to pull
+  // every team task and filter them here.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any).rpc(
+    "get_my_completed_reviews_v1"
+  );
 
   if (error) {
     throw error;
   }
 
-  if (!taskProgressData || taskProgressData.length === 0) {
-    return [];
-  }
-
-  // Extract individual review entries from peer_review_history
-  interface PeerReviewHistoryEntry {
-    event_type: string;
-    reviewer_id: string;
-    feedback: string;
-    decision: "approved" | "rejected";
-    timestamp: string;
-    reviewer_name: string;
-    reviewer_avatar_url: string;
-  }
-
-  const individualReviews: Array<{
-    id: string;
-    task_id: string;
-    team_id: string | null;
-    assigned_to_user_id: string | null;
-    completed_at: string;
-    updated_at: string;
-    submission_data: unknown;
-    submission_notes: string | null;
-    status: "approved" | "rejected";
-    review_feedback: string;
-    tasks: unknown;
-    teams: unknown;
-    review_index: number;
-    total_reviews: number;
-    reviewer_name: string;
-    reviewer_avatar_url: string;
-  }> = [];
-
-  taskProgressData.forEach((task) => {
-    if (task.peer_review_history && Array.isArray(task.peer_review_history)) {
-      // Find all completed reviews by this user
-      const userReviews = (
-        task.peer_review_history as unknown as PeerReviewHistoryEntry[]
-      ).filter(
-        (historyEntry: PeerReviewHistoryEntry) =>
-          historyEntry.event_type === "review_completed" &&
-          historyEntry.reviewer_id === userId &&
-          (historyEntry.decision === "approved" ||
-            historyEntry.decision === "rejected") &&
-          historyEntry.feedback
-      );
-
-      // Create a separate entry for each review
-      userReviews.forEach(
-        (reviewEntry: PeerReviewHistoryEntry, index: number) => {
-          individualReviews.push({
-            id: `${task.id}_${reviewEntry.timestamp}`,
-            task_id: task.task_id,
-            team_id: task.team_id,
-            assigned_to_user_id: task.assigned_to_user_id,
-            completed_at: reviewEntry.timestamp,
-            updated_at: reviewEntry.timestamp,
-            submission_data: task.submission_data,
-            submission_notes: task.submission_notes,
-            status: reviewEntry.decision,
-            review_feedback: reviewEntry.feedback,
-            tasks: task.tasks,
-            teams: task.teams,
-            review_index: index,
-            total_reviews: userReviews.length,
-            reviewer_name: reviewEntry.reviewer_name,
-            reviewer_avatar_url: reviewEntry.reviewer_avatar_url,
-          });
-        }
-      );
-    }
-  });
-
-  // Sort by review timestamp (most recent first)
-  individualReviews.sort(
-    (a, b) =>
-      new Date(b.completed_at).getTime() - new Date(a.completed_at).getTime()
-  );
-
-  // Get assigned user data
-  const assignedUserIds = [
-    ...new Set(
-      individualReviews
-        .map((review) => review.assigned_to_user_id)
-        .filter((id) => id !== null)
-    ),
-  ];
-
-  let usersData: Array<{
-    id: string;
-    name: string | null;
-    avatar_url: string | null;
-  }> = [];
-
-  if (assignedUserIds.length > 0) {
-    const { data: users, error: usersError } = await supabase
-      .from("users")
-      .select("id, name, avatar_url")
-      .in("id", assignedUserIds);
-
-    if (!usersError) {
-      usersData = users || [];
-    }
-  }
-
-  // Combine the data with assigned user info
-  const combinedData = individualReviews.map((review) => ({
-    ...review,
-    assigned_user: review.assigned_to_user_id
-      ? usersData.find((user) => user.id === review.assigned_to_user_id) || null
-      : null,
-  }));
-
-  return combinedData;
+  return Array.isArray(data) ? data : [];
 }
 
 /**

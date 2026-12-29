@@ -236,7 +236,11 @@ export function CreateTeamDialog({
             <Label htmlFor="website">Website (optional)</Label>
             <Input
               id="website"
-              type="url"
+              // Not type="url": the browser refuses "example.com" (the
+              // placeholder) and blocks the form.
+              type="text"
+              inputMode="url"
+              autoComplete="url"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="example.com"

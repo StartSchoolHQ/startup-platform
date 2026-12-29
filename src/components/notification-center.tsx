@@ -168,9 +168,17 @@ export function NotificationCenter() {
         break;
       }
 
-      case "achievement":
-        router.push("/dashboard/my-journey");
+      case "achievement": {
+        // A team achievement (stage prize) carries its team; a solo one
+        // belongs to My Journey.
+        const achievementTeamId = data?.teamId || data?.team_id;
+        router.push(
+          achievementTeamId
+            ? `/dashboard/team-journey/${achievementTeamId}`
+            : "/dashboard/my-journey"
+        );
         break;
+      }
 
       default:
         // Legacy routing logic for backward compatibility

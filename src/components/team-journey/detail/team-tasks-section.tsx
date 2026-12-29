@@ -239,11 +239,22 @@ export function TeamTasksSection({
             currentUserId={currentUserId}
             tasks={filtered.slice(0, limit).map(toTaskTableItem)}
             teamSize={members.length}
-            teamMembers={members.map((m) => ({
-              id: m.user_id,
-              name: m.users?.name || "Unknown",
-              avatar: m.users?.avatar_url || "/avatars/john-doe.jpg",
-            }))}
+            // The founder and leaders hand tasks to anyone; a plain member
+            // can only take an unassigned task (the database enforces it).
+            teamMembers={members
+              .filter(
+                (m) =>
+                  m.user_id === currentUserId ||
+                  ["founder", "co_founder", "leader"].includes(
+                    members.find((me) => me.user_id === currentUserId)
+                      ?.team_role ?? ""
+                  )
+              )
+              .map((m) => ({
+                id: m.user_id,
+                name: m.users?.name || "Unknown",
+                avatar: m.users?.avatar_url || "/avatars/john-doe.jpg",
+              }))}
             onAssignTask={onAssign}
             onStartTask={onStart}
           />

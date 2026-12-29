@@ -38,6 +38,11 @@ import {
 
 import { TaskDetailsModal } from "@/components/ui/task-details-modal";
 import { economyLabels } from "@/lib/economy-labels";
+import {
+  parseReviewHistory,
+  ReviewHistoryDialog,
+} from "@/components/peer-review/review-history-list";
+import { Button } from "@/components/ui/button";
 
 // Peer review sits entirely in the Team economy.
 const teamLabels = economyLabels("team");
@@ -55,9 +60,11 @@ interface AvailableTask {
   team_id: string;
   assigned_to_user_id: string | null;
   completed_at: string;
-  submission_data: Record<string, unknown>;
+  /** Absent on queue rows: only the assigned reviewer may read it. */
+  submission_data?: Record<string, unknown>;
   submission_notes?: string;
   status: "pending_review" | "approved" | "rejected" | "revision_required";
+  peer_review_history?: unknown;
   reviewer?: {
     id: string;
     name: string;
@@ -93,6 +100,7 @@ interface CompletedReview {
   submission_notes: string | null;
   status: "approved" | "rejected"; // Now only approved/rejected since these are completed reviews
   review_feedback: string | null;
+  peer_review_history?: unknown;
   // Additional metadata for individual reviews
   review_index?: number;
   total_reviews?: number;
@@ -366,6 +374,10 @@ export default function PeerReviewPage() {
       return { acceptedTask };
     },
     onSuccess: () => {
+      // Load the full task (submission, history) now that it is ours.
+      queryClient.invalidateQueries({
+        queryKey: ["peerReview", "accepted", user?.id],
+      });
       setAlertState({
         variant: "success",
         message: "Task accepted for review",
@@ -400,6 +412,11 @@ export default function PeerReviewPage() {
     }
     acceptTaskMutation.mutate(taskId);
   };
+
+  // History tab: the review whose full history dialog is open.
+  const [historyReview, setHistoryReview] = useState<CompletedReview | null>(
+    null
+  );
 
   const openReviewModal = (task: AvailableTask) => {
     setModalState({ isOpen: true, selectedTask: task, isSubmitting: false });
@@ -952,13 +969,16 @@ export default function PeerReviewPage() {
                         <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium whitespace-nowrap">
                           Reviewed
                         </th>
+                        <th className="text-muted-foreground px-4 py-3 text-right text-xs font-medium whitespace-nowrap">
+                          History
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
                       {completedReviews.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={7}
+                            colSpan={8}
                             className="text-muted-foreground px-4 py-10 text-center text-sm"
                           >
                             You haven&apos;t completed any peer reviews yet
@@ -1111,6 +1131,18 @@ export default function PeerReviewPage() {
                                   })}
                                 </div>
                               </td>
+
+                              {/* Full review history of the task */}
+                              <td className="px-4 py-3 text-right">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 text-xs"
+                                  onClick={() => setHistoryReview(review)}
+                                >
+                                  View
+                                </Button>
+                              </td>
                             </tr>
                           ))
                       )}
@@ -1124,6 +1156,18 @@ export default function PeerReviewPage() {
       </Tabs>
 
       {/* Review Modal */}
+      <ReviewHistoryDialog
+        open={historyReview !== null}
+        onOpenChange={(open) => {
+          if (!open) setHistoryReview(null);
+        }}
+        taskTitle={
+          (historyReview?.tasks as { title?: string } | null)?.title ?? "Task"
+        }
+        teamName={(historyReview?.teams as { name?: string } | null)?.name}
+        history={parseReviewHistory(historyReview?.peer_review_history)}
+      />
+
       <TaskDetailsModal
         mode="review"
         economy="team"
@@ -1135,7 +1179,15 @@ export default function PeerReviewPage() {
             isSubmitting: false,
           })
         }
-        taskData={modalState.selectedTask || undefined}
+        // The queue row has no submission; the accepted query brings it once
+        // the review is ours, so prefer that copy of the task.
+        taskData={
+          myAcceptedTasks.find(
+            (t: AvailableTask) => t.id === modalState.selectedTask?.id
+          ) ||
+          modalState.selectedTask ||
+          undefined
+        }
         onReviewSubmit={async (
           feedback: string,
           decision: "accepted" | "rejected"

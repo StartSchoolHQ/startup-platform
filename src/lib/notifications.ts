@@ -82,7 +82,10 @@ function getNotificationIcon(type: string): string {
     case "weekly_report_refund":
       return "check-circle";
     case "invitation":
+    case "team_update":
       return "users";
+    case "peer_review":
+      return "refresh-cw";
     case "achievement":
       return "trophy";
     case "task_assigned":

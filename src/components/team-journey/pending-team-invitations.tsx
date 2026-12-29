@@ -27,7 +27,14 @@ const initials = (name: string | null | undefined) =>
  * search in the founder's Invite tab. Renders nothing while there are none.
  * Cancelling puts the person back in the search results.
  */
-export function PendingTeamInvitations({ teamId }: { teamId: string }) {
+export function PendingTeamInvitations({
+  teamId,
+  onCancelled,
+}: {
+  teamId: string;
+  /** Lets the Invite tab reload its search so the person shows up again. */
+  onCancelled?: () => void;
+}) {
   const queryClient = useQueryClient();
   const queryKey = ["invitations", "teamPending", teamId];
 
@@ -49,6 +56,7 @@ export function PendingTeamInvitations({ teamId }: { teamId: string }) {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ["invitations", "sent"] });
       invalidateInvitationLists(queryClient);
+      onCancelled?.();
     },
     onError: (error) => {
       toast.error(

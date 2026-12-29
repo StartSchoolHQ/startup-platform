@@ -211,7 +211,16 @@ export function TeamDetailsModal({ teamId, onClose }: TeamDetailsModalProps) {
                           Team Points:
                         </span>
                         <span className="text-lg font-medium">
-                          {data.team.team_points?.toLocaleString() || 0}
+                          {/* teams.team_points is a dead column: the wallet
+                              is what the current members hold. */}
+                          {(data.members ?? [])
+                            .filter((m: any) => !m.left_at)
+                            .reduce(
+                              (sum: number, m: any) =>
+                                sum + (m.user?.team_points ?? 0),
+                              0
+                            )
+                            .toLocaleString()}
                         </span>
                       </div>
                       <div className="flex justify-between">

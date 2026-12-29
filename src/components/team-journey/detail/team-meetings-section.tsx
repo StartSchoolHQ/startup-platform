@@ -12,12 +12,14 @@ export function TeamMeetingsSection({
   id,
   teamId,
   isTeamMember,
+  isFounder,
   meetingsCount,
   onAdd,
 }: {
   id: string;
   teamId: string;
   isTeamMember: boolean;
+  isFounder: boolean;
   meetingsCount: number;
   onAdd: () => void;
 }) {
@@ -44,7 +46,11 @@ export function TeamMeetingsSection({
               </span>
             }
           />
-          <ClientMeetingsTable teamId={teamId} isTeamMember={isTeamMember} />
+          <ClientMeetingsTable
+            teamId={teamId}
+            isTeamMember={isTeamMember}
+            isFounder={isFounder}
+          />
         </div>
       </Card>
     </section>

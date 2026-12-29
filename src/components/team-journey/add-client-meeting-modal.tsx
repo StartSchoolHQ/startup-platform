@@ -379,17 +379,24 @@ export function AddClientMeetingModal({
         meetingDate: meetingFormData.meetingDate,
       };
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("client_meetings")
         .update({
           client_name: meetingFormData.clientName,
           responsible_user_id: meetingFormData.responsibleUserId,
           meeting_data: meetingData,
         })
-        .eq("id", editMeeting.id);
+        .eq("id", editMeeting.id)
+        .select("id");
 
       if (error) {
         throw new Error(`Failed to update meeting: ${error.message}`);
+      }
+      // A refused update (RLS) comes back as zero rows, not as an error.
+      if (!data?.length) {
+        throw new Error(
+          "Meeting not updated: only the person responsible for it or the founder can edit it."
+        );
       }
     },
     onSuccess: () => {
