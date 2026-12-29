@@ -2,6 +2,8 @@
 
 import { use, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Flag } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge, type TaskStatus } from "@/components/ui/status-badge";
 import { TaskDetailSkeleton } from "@/components/ui/task-detail-skeleton";
 import { TaskSubmissionModal } from "@/components/tasks/task-submission-modal";
@@ -80,9 +82,20 @@ export default function TeamTaskDetailPage(props: {
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-primary text-xs font-medium">
-            {formatTaskCategory(task.category) ?? "Team task"}
+            {task.stage_name ??
+              formatTaskCategory(task.category) ??
+              "Team task"}
           </span>
           <StatusBadge status={task.status as TaskStatus} variant="journey" />
+          {task.is_mandatory && (
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary gap-1 px-1.5 py-0 text-[11px] font-medium"
+            >
+              <Flag className="h-2.5 w-2.5" />
+              Mandatory
+            </Badge>
+          )}
         </div>
         <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
           {task.title}

@@ -604,7 +604,9 @@ export async function getTaskByIdLazy(
         review_instructions,
         activity_type,
         is_recurring,
-        cooldown_days
+        cooldown_days,
+        is_mandatory,
+        achievements(name, stage_number)
       `
       )
       .eq("id", actualTaskId)
@@ -663,6 +665,8 @@ export async function getTaskByIdLazy(
       xp_reward: taskData.base_xp_reward || 0, // xp_reward maps to base_xp_reward
       is_recurring: taskData.is_recurring === true,
       cooldown_days: taskData.cooldown_days ?? null,
+      stage_name: taskData.achievements?.name ?? null,
+      is_mandatory: taskData.is_mandatory === true,
       detailed_instructions: taskData.detailed_instructions || undefined,
       tips_content:
         (taskData.tips_content as Array<{ title: string; content: string }>) ||

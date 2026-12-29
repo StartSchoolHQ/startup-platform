@@ -65,6 +65,10 @@ export interface TeamTask {
   title: string;
   description: string;
   category: TaskCategory;
+  /** Name of the task's stage (its achievement); null when it has none. */
+  stage_name?: string | null;
+  /** Team Journey: must be approved before the next stage opens. */
+  is_mandatory?: boolean;
   priority: TaskPriority;
   difficulty_level: number;
   base_xp_reward: number;
