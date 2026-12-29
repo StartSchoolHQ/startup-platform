@@ -223,6 +223,7 @@ export default function TeamDetailPage(props: {
         tasks={d.tasks}
         loading={d.loadingAchievements}
         unlocked={d.achievementsUnlocked}
+        stageUnlockPercent={d.stageUnlockPercent}
         meetingsCount={d.meetingsCount}
         isTeamMember={d.isTeamMember}
         members={d.members}

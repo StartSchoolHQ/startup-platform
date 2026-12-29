@@ -15,6 +15,8 @@ export interface TeamNextUp {
 
 /** A task nobody has touched yet, or a recurring one that is available again. */
 function isUntouched(task: TeamDetailTask) {
+  // A task in a stage the team has not unlocked cannot be picked up yet.
+  if (task.stage_locked) return false;
   if (task.status === "not_started") return true;
   return task.is_recurring && task.status === "approved" && task.is_available;
 }

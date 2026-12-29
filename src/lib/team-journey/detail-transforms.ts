@@ -4,13 +4,11 @@
  * 2026-10-12 unchanged in behaviour so the page could be split into
  * components; nothing here talks to the database.
  */
+import { STAGE_LOCKED_HINT } from "@/lib/team-journey/stage-lock";
 import type { TaskTableItem } from "@/types/team-journey";
 
 export type TaskFilterStatus =
-  | "all"
-  | "not_started"
-  | "in_progress"
-  | "completed";
+  "all" | "not_started" | "in_progress" | "completed";
 
 export interface TeamDetailTask {
   progress_id: string | null;
@@ -42,9 +40,13 @@ export interface TeamDetailTask {
   learning_objectives: string[] | null;
   deliverables: string[] | null;
   resources: unknown[] | null;
+  /** Required before the next stage opens. */
+  is_mandatory: boolean;
+  /** The task belongs to a stage this team has not unlocked yet. */
+  stage_locked: boolean;
 }
 
-/** Rows of `get_team_achievement_dashboard` → the page's task shape. */
+/** Rows of `get_team_achievement_dashboard_v2` → the page's task shape. */
 export function transformDashboardTasks(raw: unknown): TeamDetailTask[] {
   const rows: any[] = Array.isArray(raw) ? raw : [];
   return rows.map((task) => {
@@ -92,6 +94,8 @@ export function transformDashboardTasks(raw: unknown): TeamDetailTask[] {
       learning_objectives: task.learning_objectives || null,
       deliverables: task.deliverables || null,
       resources: task.resources || null,
+      is_mandatory: task.is_mandatory === true,
+      stage_locked: task.stage_locked === true,
     };
   });
 }
@@ -279,7 +283,11 @@ export function toTaskTableItem(task: TeamDetailTask): TaskTableItem {
         }
       : undefined,
     action,
-    isAvailable: task.is_available,
+    // A locked stage is never startable, whatever the row says.
+    isAvailable: task.stage_locked ? false : task.is_available,
+    phaseLocked: task.stage_locked,
+    lockReason: task.stage_locked ? STAGE_LOCKED_HINT : undefined,
+    isMandatory: task.is_mandatory,
     is_confidential: task.is_confidential,
     assignedAt: task.assigned_at,
     completedAt: task.completed_at,

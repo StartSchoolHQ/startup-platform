@@ -188,6 +188,10 @@ export interface TaskTableItem {
   achievement_id?: string;
   /** My Journey: the task's phase is not yet unlocked for this student. */
   phaseLocked?: boolean;
+  /** Tooltip for a locked row; defaults to the My Journey 75% sentence. */
+  lockReason?: string;
+  /** Team Journey: must be approved before the next stage opens. */
+  isMandatory?: boolean;
   // For confidential task indicators
   is_confidential?: boolean | null;
   // For recurring task indicators

@@ -1,4 +1,4 @@
-import { Lock, RotateCcw } from "lucide-react";
+import { Flag, Lock, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -13,12 +13,30 @@ function cooldownLabel(hours: number) {
   return hours % 24 === 0 ? `${hours / 24} days` : `${hours}h`;
 }
 
-/** Title, one-line description and the recurring / confidential markers. */
+/** Title, one-line description and the mandatory / recurring / confidential markers. */
 export function TaskTitleCell({ task }: { task: TaskTableItem }) {
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{task.title}</span>
+        {task.isMandatory && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge
+                  variant="outline"
+                  className="border-primary/30 text-primary gap-1 px-1.5 py-0 text-[11px] font-medium"
+                >
+                  <Flag className="h-2.5 w-2.5" />
+                  Mandatory
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Must be approved before the next stage opens.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
         {task.isRecurring && (
           <TooltipProvider>
             <Tooltip>

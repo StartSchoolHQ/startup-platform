@@ -136,7 +136,10 @@ export function TaskRowActions({
               </span>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Locked. Finish 75% of the previous phase to open this one.</p>
+              <p>
+                {task.lockReason ??
+                  "Locked. Finish 75% of the previous phase to open this one."}
+              </p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

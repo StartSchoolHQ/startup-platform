@@ -21,7 +21,7 @@ interface SupabaseRpcClient {
     params: { p_achievement_id: string | null; p_team_id: string | null }
   ): Promise<{ data: unknown; error: unknown }>;
   rpc(
-    fn: "get_team_achievement_dashboard",
+    fn: "get_team_achievement_dashboard_v2",
     params: { p_team_id: string; p_user_id: string }
   ): Promise<{ data: unknown; error: unknown }>;
 }
@@ -83,11 +83,15 @@ export async function getTeamAchievementDashboard(
   clientMeetings: any[];
   achievements: any[];
   tasks: any[];
+  /** Share of a stage that must be approved before the next one opens. */
+  stageUnlockPercent: number;
 }> {
   const supabase = createClient();
 
+  // v2: active achievements and tasks only, plus the stage fields
+  // (is_mandatory, stage_locked, is_unlocked, mandatory counts).
   const { data, error } = await (supabase as unknown as SupabaseRpcClient).rpc(
-    "get_team_achievement_dashboard",
+    "get_team_achievement_dashboard_v2",
     {
       p_team_id: teamId,
       p_user_id: userId,
@@ -105,6 +109,7 @@ export async function getTeamAchievementDashboard(
       clientMeetings: [],
       achievements: [],
       tasks: [],
+      stageUnlockPercent: 75,
     };
   }
 
@@ -157,6 +162,7 @@ export async function getTeamAchievementDashboard(
     clientMeetings: result.client_meetings || [],
     achievements: result.achievements || [],
     tasks,
+    stageUnlockPercent: Number(result.stage_unlock_percent ?? 75),
   };
 }
 

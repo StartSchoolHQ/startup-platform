@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isStageLockedError } from "@/lib/team-journey/stage-lock";
 import { getTeamTasksVisible } from "@/lib/database";
 import { assignTaskToMember, startTask, startTaskLazy } from "@/lib/tasks";
 import type { TeamDetailTask } from "@/lib/team-journey/detail-transforms";
@@ -191,6 +192,13 @@ export function useTeamTaskActions({
         queryClient.setQueryData(achievementsKey, context.previousData);
       }
       console.error("Error starting task:", err);
+      if (isStageLockedError(err)) {
+        toast.error("This stage is still locked", {
+          description:
+            "Finish the mandatory tasks and enough of the previous stage first. The stage cards show what is left.",
+        });
+        return;
+      }
       toast.error(
         `Could not start: ${findTask(variables.taskId)?.title || "task"}`,
         {

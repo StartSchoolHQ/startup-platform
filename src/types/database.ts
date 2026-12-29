@@ -27,6 +27,7 @@ export type Database = {
           name: string;
           points_reward: number | null;
           sort_order: number | null;
+          stage_number: number | null;
           xp_reward: number | null;
         };
         ComputedFields: never;
@@ -42,6 +43,7 @@ export type Database = {
           name: string;
           points_reward?: number | null;
           sort_order?: number | null;
+          stage_number?: number | null;
           xp_reward?: number | null;
         };
         Update: {
@@ -56,6 +58,7 @@ export type Database = {
           name?: string;
           points_reward?: number | null;
           sort_order?: number | null;
+          stage_number?: number | null;
           xp_reward?: number | null;
         };
         Relationships: [];
@@ -1470,6 +1473,7 @@ export type Database = {
           id: string;
           is_active: boolean | null;
           is_confidential: boolean | null;
+          is_mandatory: boolean;
           is_recurring: boolean | null;
           learning_objectives: string[] | null;
           metadata: Json | null;
@@ -1480,6 +1484,7 @@ export type Database = {
           recurring_type: string | null;
           requires_review: boolean | null;
           resources: Json | null;
+          retired_at: string | null;
           review_instructions: string | null;
           sort_order: number | null;
           submission_form_schema: Json | null;
@@ -1507,6 +1512,7 @@ export type Database = {
           id?: string;
           is_active?: boolean | null;
           is_confidential?: boolean | null;
+          is_mandatory?: boolean;
           is_recurring?: boolean | null;
           learning_objectives?: string[] | null;
           metadata?: Json | null;
@@ -1517,6 +1523,7 @@ export type Database = {
           recurring_type?: string | null;
           requires_review?: boolean | null;
           resources?: Json | null;
+          retired_at?: string | null;
           review_instructions?: string | null;
           sort_order?: number | null;
           submission_form_schema?: Json | null;
@@ -1543,6 +1550,7 @@ export type Database = {
           id?: string;
           is_active?: boolean | null;
           is_confidential?: boolean | null;
+          is_mandatory?: boolean;
           is_recurring?: boolean | null;
           learning_objectives?: string[] | null;
           metadata?: Json | null;
@@ -1553,6 +1561,7 @@ export type Database = {
           recurring_type?: string | null;
           requires_review?: boolean | null;
           resources?: Json | null;
+          retired_at?: string | null;
           review_instructions?: string | null;
           sort_order?: number | null;
           submission_form_schema?: Json | null;
@@ -1903,6 +1912,22 @@ export type Database = {
           peer_review_criteria?: Json | null;
           template_code?: string | null;
           updated_at?: string | null;
+        };
+        Relationships: [];
+      };
+      team_tasks_retire_backup_20261229: {
+        Row: {
+          id: string;
+          tbl: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          tbl: string;
+        };
+        Update: {
+          id?: string;
+          tbl?: string;
         };
         Relationships: [];
       };
@@ -2578,6 +2603,10 @@ export type Database = {
       analytics_dismiss_v1: {
         Args: { p_note: string; p_user_id: string };
         Returns: string;
+      };
+      api_weekly_motivation: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
       };
       assert_admin_or_service_v1: {
         Args: Record<PropertyKey, never>;
@@ -3503,6 +3532,7 @@ export type Database = {
         }[];
       };
       get_diploma_data: { Args: { p_user_id: string }; Returns: Json };
+      get_diploma_data_v2: { Args: { p_user_id: string }; Returns: Json };
       get_enhanced_team_tasks: {
         Args: { p_team_id: string };
         Returns: {
@@ -4005,6 +4035,17 @@ export type Database = {
           tasks: Json;
         }[];
       };
+      get_team_achievement_dashboard_v2: {
+        Args: { p_team_id: string; p_user_id: string };
+        Returns: {
+          achievements: Json;
+          achievements_unlocked: boolean;
+          client_meetings: Json;
+          client_meetings_count: number;
+          stage_unlock_percent: number;
+          tasks: Json;
+        }[];
+      };
       get_team_client_meetings_secure: {
         Args: { p_team_id: string; p_user_id: string };
         Returns: {
@@ -4197,6 +4238,44 @@ export type Database = {
           task_description: string;
           task_id: string;
           task_title: string;
+          tips_content: string;
+        }[];
+      };
+      get_team_tasks_visible_v2: {
+        Args: { p_team_id: string; p_user_id?: string };
+        Returns: {
+          achievement_id: string;
+          achievement_name: string;
+          assigned_at: string;
+          assigned_to_user_id: string;
+          assignee_avatar_url: string;
+          assignee_name: string;
+          base_points_reward: number;
+          base_xp_reward: number;
+          category: string;
+          completed_at: string;
+          deliverables: string;
+          detailed_instructions: string;
+          difficulty_level: number;
+          estimated_hours: number;
+          is_available: boolean;
+          is_confidential: boolean;
+          is_mandatory: boolean;
+          learning_objectives: string;
+          peer_review_criteria: string;
+          priority: string;
+          progress_id: string;
+          progress_status: Database["public"]["Enums"]["task_status_type"];
+          resources: string;
+          reviewer_notes: string;
+          sort_order: number;
+          stage_locked: boolean;
+          stage_number: number;
+          started_at: string;
+          task_description: string;
+          task_id: string;
+          task_title: string;
+          template_code: string;
           tips_content: string;
         }[];
       };
@@ -5618,6 +5697,10 @@ export type Database = {
           p_title: string;
         };
         Returns: Json;
+      };
+      team_stage_unlocked_v1: {
+        Args: { p_achievement_id: string; p_team_id: string };
+        Returns: boolean;
       };
       teammate_match_begin_v1: { Args: { p_user_id: string }; Returns: Json };
       teammate_match_fail_v1: {

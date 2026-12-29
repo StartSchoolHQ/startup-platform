@@ -17,7 +17,9 @@ function admin() {
 }
 
 export async function getDiplomaData(userId: string): Promise<RpcDiplomaData> {
-  const { data, error } = await admin().rpc("get_diploma_data", {
+  // v2 counts the tasks that were live when the student's batch closed, so a
+  // retired task list still appears on the diplomas of the batch that used it.
+  const { data, error } = await admin().rpc("get_diploma_data_v2", {
     p_user_id: userId,
   });
   if (error) throw error;

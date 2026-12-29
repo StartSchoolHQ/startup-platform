@@ -18,6 +18,7 @@ import {
   type TaskFilterStatus,
   type TeamDetailTask,
 } from "@/lib/team-journey/detail-transforms";
+import { stageLocks } from "@/lib/team-journey/stage-lock";
 
 const PAGE_SIZE = 20;
 
@@ -50,6 +51,7 @@ export function TeamTasksSection({
   tasks,
   loading,
   unlocked,
+  stageUnlockPercent,
   meetingsCount,
   isTeamMember,
   members,
@@ -62,6 +64,8 @@ export function TeamTasksSection({
   tasks: TeamDetailTask[];
   loading: boolean;
   unlocked: boolean;
+  /** Share of a stage that must be approved before the next one opens. */
+  stageUnlockPercent: number;
   meetingsCount: number;
   isTeamMember: boolean;
   members: TeamDetailMember[];
@@ -111,6 +115,12 @@ export function TeamTasksSection({
   const limit = total - pageLimit <= 5 ? total : pageLimit;
   const shownOf = total;
 
+  // Stage cards a team has not unlocked: dimmed, padlock, still browsable.
+  const locks = useMemo(
+    () => stageLocks(achievements, stageUnlockPercent),
+    [achievements, stageUnlockPercent]
+  );
+
   const completed = achievements.filter((a) => a.status === "completed").length;
   const missing = Math.max(MEETINGS_TO_UNLOCK - meetingsCount, 0);
   const lockedText = isTeamMember
@@ -124,8 +134,8 @@ export function TeamTasksSection({
           <h2 className="text-xl font-semibold">Tasks</h2>
           <p className="text-muted-foreground text-sm">
             {achievements.length > 0
-              ? `${completed} of ${achievements.length} achievements finished`
-              : "Team tasks grouped by achievement"}
+              ? `${completed} of ${achievements.length} stages finished`
+              : "Team tasks grouped by stage"}
           </p>
         </div>
         <Button variant="ghost" size="sm" asChild>
@@ -154,7 +164,7 @@ export function TeamTasksSection({
         loading={loading}
         selectedId={achievementId}
         onSelect={selectAchievement}
-        emptyText="No achievements available for this team"
+        emptyText="No stages available for this team"
         locked={!unlocked}
         lockedDescription={
           isTeamMember
@@ -162,14 +172,18 @@ export function TeamTasksSection({
             : "Locked until more client meetings"
         }
         lockedTooltip={lockedText}
-        cardOverride={(a) =>
-          a.achievement_name === "Recurring Tasks"
-            ? {
-                description: "Weekly recurring team tasks",
-                status: "in-progress",
-              }
-            : undefined
-        }
+        cardOverride={(a) => {
+          if (a.achievement_name === "Recurring Tasks") {
+            return {
+              description: "Recurring team tasks, open in every stage",
+              status: "in-progress",
+            };
+          }
+          const lock = locks.get(a.achievement_id);
+          return lock?.locked
+            ? { locked: true, description: lock.description }
+            : undefined;
+        }}
         showFilterBanner={false}
       />
 

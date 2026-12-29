@@ -16,6 +16,7 @@ import {
 } from "@/lib/tasks";
 import { deleteTaskSubmissionDraft, taskDraftKeys } from "@/lib/database";
 import { invalidateNotifications } from "@/hooks/use-task-notifications";
+import { isStageLockedError } from "@/lib/team-journey/stage-lock";
 import type { TeamTask } from "@/types/team-journey";
 
 export interface TeamSubmission {
@@ -104,6 +105,13 @@ export function useTeamTaskMutations({
       if (context?.previousTask)
         queryClient.setQueryData(taskKey, context.previousTask);
       console.error("Error starting task:", error);
+      if (isStageLockedError(error)) {
+        toast.error("This stage is still locked", {
+          description:
+            "Finish the mandatory tasks and enough of the previous stage first.",
+        });
+        return;
+      }
       toast.error("Could not start the task", {
         description: "The request did not reach the server. Try again.",
       });

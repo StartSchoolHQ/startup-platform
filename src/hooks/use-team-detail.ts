@@ -98,6 +98,7 @@ export function useTeamDetail(
         tasks: transformDashboardTasks(data.tasks),
         clientMeetingsCount: data.clientMeetingsCount,
         achievementsUnlocked: data.achievementsUnlocked,
+        stageUnlockPercent: data.stageUnlockPercent,
       };
     },
     enabled: !!teamId && !!userId,
@@ -116,7 +117,8 @@ export function useTeamDetail(
     () =>
       sortTeamAchievements(dashboard?.achievements ?? []).map((a) => ({
         ...a,
-        color_theme: achievementThemes[a.achievement_id] ?? null,
+        color_theme:
+          achievementThemes[a.achievement_id] ?? a.color_theme ?? null,
       })),
     [dashboard?.achievements, achievementThemes]
   );
@@ -153,6 +155,7 @@ export function useTeamDetail(
     loadingAchievements,
     meetingsCount: dashboard?.clientMeetingsCount ?? 0,
     achievementsUnlocked: dashboard?.achievementsUnlocked ?? false,
+    stageUnlockPercent: dashboard?.stageUnlockPercent ?? 75,
     strikes,
     weeklyReports,
     stats: {

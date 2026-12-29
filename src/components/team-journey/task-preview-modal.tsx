@@ -210,7 +210,8 @@ export function TaskPreviewModal({
               disabled={!!task.phaseLocked}
               title={
                 task.phaseLocked
-                  ? "Locked. Finish 75% of the previous phase to open this one."
+                  ? (task.lockReason ??
+                    "Locked. Finish 75% of the previous phase to open this one.")
                   : undefined
               }
             >
