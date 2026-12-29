@@ -563,6 +563,21 @@ export async function getTaskByIdLazy(
 
       actualTaskId = taskIdOrProgressId;
       progressId = undefined; // No progress exists yet
+
+      // Opened by task id for a team (a link made before the task was
+      // started): if the team has a row by now, show that row.
+      if (teamId) {
+        const { data: teamRow } = await supabase
+          .from("task_progress")
+          .select("id")
+          .eq("task_id", actualTaskId)
+          .eq("team_id", teamId)
+          .eq("context", "team")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (teamRow) progressId = teamRow.id;
+      }
     }
 
     // Fetch the task data
@@ -1241,6 +1256,9 @@ export async function getAllTasks(
         updated_at
       `
       )
+      // A retired task list (a previous batch's) stays in the database for
+      // history but is not something an admin manages any more.
+      .is("retired_at", null)
       .order(sortBy || "created_at", { ascending: sortOrder === "asc" });
 
     if (activityType) {

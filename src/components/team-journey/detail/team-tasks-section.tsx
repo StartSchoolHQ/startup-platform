@@ -91,12 +91,15 @@ export function TeamTasksSection({
 
   const filtered = useMemo(
     () =>
-      tasks.filter(
-        (t) =>
-          (!achievementId || t.achievement_id === achievementId) &&
-          (status === "all" || taskFilterCategory(t) === status) &&
-          (assignee === "all" || t.assigned_to_user_id === assignee)
-      ),
+      tasks
+        .filter(
+          (t) =>
+            (!achievementId || t.achievement_id === achievementId) &&
+            (status === "all" || taskFilterCategory(t) === status) &&
+            (assignee === "all" || t.assigned_to_user_id === assignee)
+        )
+        // Stage tasks in stage order first, recurring tasks after them.
+        .sort((a, b) => Number(a.is_recurring) - Number(b.is_recurring)),
     [tasks, achievementId, status, assignee]
   );
 
@@ -121,7 +124,9 @@ export function TeamTasksSection({
     [achievements, stageUnlockPercent]
   );
 
-  const completed = achievements.filter((a) => a.status === "completed").length;
+  // Recurring Tasks is a card, not a stage: it can never be finished.
+  const stageCards = achievements.filter((a) => a.stage_number != null);
+  const completed = stageCards.filter((a) => a.status === "completed").length;
   const missing = Math.max(MEETINGS_TO_UNLOCK - meetingsCount, 0);
   const lockedText = isTeamMember
     ? `Log ${missing} more client ${missing === 1 ? "meeting" : "meetings"} to unlock tasks (${meetingsCount} of ${MEETINGS_TO_UNLOCK} so far).`
@@ -133,8 +138,8 @@ export function TeamTasksSection({
         <div>
           <h2 className="text-xl font-semibold">Tasks</h2>
           <p className="text-muted-foreground text-sm">
-            {achievements.length > 0
-              ? `${completed} of ${achievements.length} stages finished`
+            {stageCards.length > 0
+              ? `${completed} of ${stageCards.length} stages finished`
               : "Team tasks grouped by stage"}
           </p>
         </div>
@@ -158,7 +163,7 @@ export function TeamTasksSection({
         economy="team"
         achievements={achievements.map((a) => ({
           ...a,
-          points_reward: a.credits_reward,
+          points_reward: a.credits_reward ?? a.points_reward ?? 0,
           icon: a.icon ?? a.achievement_icon ?? null,
         }))}
         loading={loading}

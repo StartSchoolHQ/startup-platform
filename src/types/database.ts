@@ -5690,6 +5690,10 @@ export type Database = {
         Args: { p_explanation: string; p_strike_id: string };
         Returns: boolean;
       };
+      submit_team_weekly_report_v1: {
+        Args: { p_submission_data: Json; p_team_id: string };
+        Returns: Json;
+      };
       suggest_task_v1: {
         Args: {
           p_achievement_id: string;

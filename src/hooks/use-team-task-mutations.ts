@@ -70,14 +70,12 @@ export function useTeamTaskMutations({
       if (!task || !userId) throw new Error("Missing data");
       if (task.progress_id && task.progress_id !== "none") {
         await startTask(task.progress_id, userId);
-      } else {
-        await startTaskLazy(
-          task.task_id,
-          task.team_id || undefined,
-          userId,
-          "team"
-        );
+        return task.progress_id;
       }
+      if (!task.team_id) {
+        throw new Error("Open this task from your team page to start it");
+      }
+      return startTaskLazy(task.task_id, task.team_id, userId, "team");
     },
     retry: 0,
     onMutate: async () => {
@@ -94,8 +92,12 @@ export function useTeamTaskMutations({
       );
       return { previousTask };
     },
-    onSuccess: async () => {
+    onSuccess: async (progressId) => {
       posthog.capture("task_started", event());
+      // Opened by task id (no row yet): continue on the row just created.
+      if (progressId !== taskId) {
+        router.replace(`/dashboard/team-journey/task/${progressId}`);
+      }
       await refetchTask();
       await refetchPermissions();
       queryClient.invalidateQueries({ queryKey: ["teamJourney"] });

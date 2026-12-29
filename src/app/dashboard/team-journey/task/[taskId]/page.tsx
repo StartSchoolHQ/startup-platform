@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { StatusBadge, type TaskStatus } from "@/components/ui/status-badge";
 import { TaskDetailSkeleton } from "@/components/ui/task-detail-skeleton";
 import { TaskSubmissionModal } from "@/components/tasks/task-submission-modal";
@@ -27,7 +28,10 @@ export default function TeamTaskDetailPage(props: {
   const [submissionOpen, setSubmissionOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
 
-  const t = useTeamTask(taskId, user?.id);
+  // Set on links to a task the team has not started (no progress row yet).
+  const teamIdFromLink = useSearchParams().get("team") ?? undefined;
+
+  const t = useTeamTask(taskId, user?.id, teamIdFromLink);
   const m = useTeamTaskMutations({
     taskId,
     task: t.task,

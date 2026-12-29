@@ -32,8 +32,9 @@ interface Options {
 /**
  * The team modal's behaviour: drafts restore and autosave via
  * `useTeamReportDraft`; "Save and close" goes through
- * `save_weekly_report_draft` with a toast; submit inserts (or upgrades the
- * draft row) directly in `weekly_reports`, reusing the week fetched on open.
+ * `save_weekly_report_draft` with a toast; submit goes through
+ * `submit_team_weekly_report_v1`, which picks the week on the server and
+ * upgrades this week's draft row.
  * Validation returns per-question errors instead of a toast.
  */
 export function useTeamReportForm({
@@ -111,32 +112,21 @@ export function useTeamReportForm({
       draft.autosave.cancel();
       await draft.autosave.flush();
       const draftId = draft.getDraftId();
-      const supabase = createClient();
-      const submission = { ...data, submittedAt: new Date().toISOString() };
-      const now = new Date().toISOString();
-      const { error } = draftId
-        ? await supabase
-            .from("weekly_reports")
-            .update({
-              submission_data: submission as never,
-              status: "submitted",
-              submitted_at: now,
-              updated_at: now,
-            })
-            .eq("id", draftId)
-        : await supabase.from("weekly_reports").insert({
-            user_id: userId,
-            team_id: teamId,
-            context: "team",
-            week_start_date: week.week_start,
-            week_end_date: week.week_end,
-            week_number: week.week_number,
-            week_year: week.week_year,
-            submission_data: submission as never,
-            status: "submitted",
-            submitted_at: now,
-          });
-      if (error) throw new Error(`Failed to submit report: ${error.message}`);
+      // The server picks the week and upgrades this week's draft in place, so
+      // a report cannot be filed for a week that has already closed.
+      const { error } = await createClient().rpc(
+        "submit_team_weekly_report_v1",
+        { p_team_id: teamId, p_submission_data: data as never }
+      );
+      if (error) {
+        if (error.message.includes("ALREADY_SUBMITTED"))
+          throw new Error("This week's report was already submitted.");
+        if (error.message.includes("NOT_TEAM_MEMBER"))
+          throw new Error(
+            "Only members of this team can send its weekly report."
+          );
+        throw new Error(`Failed to submit report: ${error.message}`);
+      }
       return { week, data, wasDraft: Boolean(draftId) };
     },
     onSuccess: ({ week, data, wasDraft }) => {

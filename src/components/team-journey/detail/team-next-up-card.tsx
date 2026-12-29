@@ -32,8 +32,12 @@ const STATUS_META: Record<string, { label: string; textClass: string }> = {
 
 const MAX_OPEN_ROWS = 3;
 
-const taskHref = (t: TeamDetailTask) =>
-  `/dashboard/team-journey/task/${t.progress_id ?? t.task_id}`;
+// An untouched task has no progress row yet; the task page then needs the
+// team to create one for.
+const taskHref = (t: TeamDetailTask, teamId: string) =>
+  t.progress_id
+    ? `/dashboard/team-journey/task/${t.progress_id}`
+    : `/dashboard/team-journey/task/${t.task_id}?team=${teamId}`;
 
 function RewardChip({
   icon: Icon,
@@ -60,6 +64,7 @@ function RewardChip({
  * shows. Data comes from the task rows the page already holds.
  */
 export function TeamNextUpCard({
+  teamId,
   nextUp,
   inProgress,
   unlocked,
@@ -70,6 +75,7 @@ export function TeamNextUpCard({
   onAddMeeting,
   onSeeTasks,
 }: {
+  teamId: string;
   /** Active members; above one, the member's share of the reward shows. */
   teamSize?: number;
   nextUp: TeamDetailTask | null;
@@ -166,7 +172,7 @@ export function TeamNextUpCard({
                 )}
               </div>
               <Button asChild size="sm" className="group">
-                <Link href={taskHref(nextUp)}>
+                <Link href={taskHref(nextUp, teamId)}>
                   Open task
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
@@ -186,7 +192,7 @@ export function TeamNextUpCard({
               return (
                 <li key={task.progress_id ?? task.task_id}>
                   <Link
-                    href={taskHref(task)}
+                    href={taskHref(task, teamId)}
                     className="group hover:bg-muted/60 focus-visible:ring-primary -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
                     <span

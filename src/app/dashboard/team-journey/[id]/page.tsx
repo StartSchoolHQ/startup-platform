@@ -195,6 +195,7 @@ export default function TeamDetailPage(props: {
           <HowTeamJourneyWorksCard />
         ) : (
           <TeamNextUpCard
+            teamId={teamId}
             nextUp={nextUp.nextUp}
             inProgress={nextUp.inProgress}
             unlocked={d.achievementsUnlocked}

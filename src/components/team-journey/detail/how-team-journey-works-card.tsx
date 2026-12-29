@@ -22,7 +22,7 @@ export function HowTeamJourneyWorksCard() {
     {
       icon: Handshake,
       title: "Meetings open the tasks",
-      text: `Log ${MEETINGS_TO_UNLOCK} client meetings and the task phases unlock. Until then, talk to customers.`,
+      text: `Log ${MEETINGS_TO_UNLOCK} client meetings and the tasks unlock. They come in five stages: finish the mandatory tasks and most of a stage to open the next one.`,
     },
     {
       icon: CalendarClock,

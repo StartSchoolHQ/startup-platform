@@ -34,14 +34,18 @@ export interface ReassignCandidate {
  * and, for leaders, the members it could be reassigned to. Same queries
  * and keys as the page carried inline before 2026-10-12.
  */
-export function useTeamTask(taskId: string, userId: string | undefined) {
+export function useTeamTask(
+  taskId: string,
+  userId: string | undefined,
+  teamId?: string
+) {
   const {
     data: task = null,
     isLoading: loading,
     refetch: refetchTask,
   } = useQuery({
     queryKey: ["task", taskId, userId],
-    queryFn: () => getTaskByIdLazy(taskId, userId!),
+    queryFn: () => getTaskByIdLazy(taskId, userId!, teamId),
     enabled: !!taskId && !!userId,
   });
 
