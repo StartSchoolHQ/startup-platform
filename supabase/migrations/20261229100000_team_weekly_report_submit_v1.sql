@@ -90,6 +90,10 @@ begin
       update public.weekly_reports
          set submission_data = v_data,
              status = 'submitted',
+             week_start_date = v_week.week_start,
+             week_end_date = v_week.week_end,
+             week_number = v_week.week_number,
+             week_year = v_week.week_year,
              submitted_at = now(),
              updated_at = now()
        where id = v_existing_id
